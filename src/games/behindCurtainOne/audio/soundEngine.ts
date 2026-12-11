@@ -1,0 +1,377 @@
+/**
+ * Locally synthesized game-show sound effects (Web Audio API) and an optional
+ * speech-synthesis announcer. Every effect is original and generated at runtime,
+ * so there are no external or licensed assets. All methods fail silently when
+ * audio is unavailable; the game is fully playable without sound.
+ */
+export type SoundName =
+  | 'chime'
+  | 'shortChime'
+  | 'drumroll'
+  | 'shortDrumroll'
+  | 'swish'
+  | 'brassSting'
+  | 'correct'
+  | 'buzzer'
+  | 'click'
+  | 'applause'
+  | 'jingle'
+  | 'fanfare'
+  | 'lose'
+  | 'press';
+
+const MUTE_KEY = 'bco:muted';
+
+type Ctx = AudioContext;
+
+const NOTE = (semitonesFromA4: number) => 440 * Math.pow(2, semitonesFromA4 / 12);
+// Handy pitches
+const C4 = NOTE(-9), E4 = NOTE(-5), G4 = NOTE(-2), C5 = NOTE(3), E5 = NOTE(7), G5 = NOTE(10),
+  C6 = NOTE(15), E6 = NOTE(19), G6 = NOTE(22), F4 = NOTE(-4), D5 = NOTE(5), B4 = NOTE(2);
+
+export class SoundEngine {
+  private ctx: Ctx | null = null;
+  private master: GainNode | null = null;
+  private noise: AudioBuffer | null = null;
+  private applauseBuf: AudioBuffer | null = null;
+  private muted: boolean;
+  private listeners = new Set<(muted: boolean) => void>();
+  private disposed = false;
+
+  constructor() {
+    this.muted = readMuted();
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.onVisibility);
+    }
+  }
+
+  isMuted() {
+    return this.muted;
+  }
+
+  setMuted(muted: boolean) {
+    this.muted = muted;
+    try {
+      localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+    } catch {
+      /* storage unavailable */
+    }
+    if (muted) this.stopAll();
+    this.listeners.forEach((l) => l(muted));
+  }
+
+  subscribe(listener: (muted: boolean) => void) {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  /** Call from a user gesture so mobile browsers allow audio. */
+  unlock() {
+    const ctx = this.getCtx();
+    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => undefined);
+  }
+
+  play(name: SoundName) {
+    if (this.muted || this.disposed) return;
+    const ctx = this.getCtx();
+    if (!ctx || !this.master) return;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => undefined);
+    try {
+      const t = ctx.currentTime + 0.02;
+      SOUNDS[name](this, ctx, this.master, t);
+    } catch {
+      /* ignore synthesis failures */
+    }
+  }
+
+  /** Announcer line via device speech synthesis; silently skipped if unsupported. */
+  speak(text: string) {
+    if (this.muted || this.disposed) return;
+    try {
+      const synth = window.speechSynthesis;
+      if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return;
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.05;
+      u.pitch = 0.95;
+      u.volume = 0.9;
+      synth.speak(u);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** Stop every scheduled sound and any speech in progress. */
+  stopAll() {
+    try {
+      window.speechSynthesis?.cancel();
+    } catch {
+      /* ignore */
+    }
+    if (this.ctx && this.master) {
+      try {
+        const old = this.master;
+        old.gain.cancelScheduledValues(this.ctx.currentTime);
+        old.gain.setValueAtTime(0, this.ctx.currentTime);
+        setTimeout(() => old.disconnect(), 50);
+      } catch {
+        /* ignore */
+      }
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.8;
+      this.master.connect(this.ctx.destination);
+    }
+  }
+
+  dispose() {
+    this.disposed = true;
+    this.stopAll();
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.onVisibility);
+    }
+    this.ctx?.close().catch(() => undefined);
+    this.ctx = null;
+    this.master = null;
+    this.listeners.clear();
+  }
+
+  // --- internals --------------------------------------------------------
+
+  private onVisibility = () => {
+    if (document.visibilityState === 'hidden') {
+      this.stopAll();
+      this.ctx?.suspend().catch(() => undefined);
+    }
+  };
+
+  private getCtx(): Ctx | null {
+    if (this.disposed) return null;
+    if (this.ctx) return this.ctx;
+    try {
+      const AC: typeof AudioContext | undefined =
+        typeof window !== 'undefined'
+          ? window.AudioContext ??
+            (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+          : undefined;
+      if (!AC) return null;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.8;
+      this.master.connect(this.ctx.destination);
+      return this.ctx;
+    } catch {
+      return null;
+    }
+  }
+
+  noiseBuffer(ctx: Ctx): AudioBuffer {
+    if (!this.noise) {
+      const len = Math.floor(ctx.sampleRate * 2);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      this.noise = buf;
+    }
+    return this.noise;
+  }
+
+  applauseBuffer(ctx: Ctx): AudioBuffer {
+    if (!this.applauseBuf) {
+      const dur = 3.2;
+      const sr = ctx.sampleRate;
+      const len = Math.floor(sr * dur);
+      const buf = ctx.createBuffer(2, len, sr);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = buf.getChannelData(ch);
+        const claps = 520;
+        for (let c = 0; c < claps; c++) {
+          // Denser in the middle, tapering at the end.
+          const pos = Math.pow(Math.random(), 0.9) * (dur - 0.1);
+          const start = Math.floor(pos * sr);
+          const clapLen = Math.floor(sr * (0.006 + Math.random() * 0.012));
+          const amp = 0.25 + Math.random() * 0.35;
+          const swell = Math.min(1, pos / 0.35) * Math.min(1, (dur - pos) / 1.2);
+          for (let i = 0; i < clapLen && start + i < len; i++) {
+            const env = Math.exp(-i / (clapLen * 0.3));
+            d[start + i] += (Math.random() * 2 - 1) * amp * env * swell;
+          }
+        }
+      }
+      this.applauseBuf = buf;
+    }
+    return this.applauseBuf;
+  }
+}
+
+function readMuted(): boolean {
+  try {
+    return localStorage.getItem(MUTE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+// --- synthesis helpers ---------------------------------------------------
+
+interface ToneOpts {
+  type?: OscillatorType;
+  gain?: number;
+  attack?: number;
+  release?: number;
+  detune?: number;
+  vibrato?: number;
+  lowpass?: number;
+  glideTo?: number;
+}
+
+function tone(ctx: Ctx, dest: AudioNode, freq: number, start: number, dur: number, o: ToneOpts = {}) {
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = o.type ?? 'sine';
+  osc.frequency.setValueAtTime(freq, start);
+  if (o.glideTo) osc.frequency.exponentialRampToValueAtTime(o.glideTo, start + dur);
+  if (o.detune) osc.detune.value = o.detune;
+  const peak = o.gain ?? 0.2;
+  const attack = o.attack ?? 0.01;
+  const release = o.release ?? Math.min(0.3, dur * 0.5);
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(peak, start + attack);
+  g.gain.setValueAtTime(peak, Math.max(start + attack, start + dur - release));
+  g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+  let node: AudioNode = osc;
+  if (o.vibrato) {
+    const lfo = ctx.createOscillator();
+    const lg = ctx.createGain();
+    lfo.frequency.value = 5.5;
+    lg.gain.value = o.vibrato;
+    lfo.connect(lg).connect(osc.frequency);
+    lfo.start(start);
+    lfo.stop(start + dur + 0.05);
+  }
+  if (o.lowpass) {
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = o.lowpass;
+    node.connect(f);
+    node = f;
+  }
+  node.connect(g).connect(dest);
+  osc.start(start);
+  osc.stop(start + dur + 0.05);
+}
+
+function noiseBurst(
+  eng: SoundEngine, ctx: Ctx, dest: AudioNode, start: number, dur: number,
+  o: { gain?: number; type?: BiquadFilterType; freq?: number; q?: number; sweepTo?: number } = {},
+) {
+  const src = ctx.createBufferSource();
+  src.buffer = eng.noiseBuffer(ctx);
+  const f = ctx.createBiquadFilter();
+  f.type = o.type ?? 'bandpass';
+  f.frequency.setValueAtTime(o.freq ?? 1500, start);
+  if (o.sweepTo) f.frequency.exponentialRampToValueAtTime(o.sweepTo, start + dur);
+  f.Q.value = o.q ?? 1;
+  const g = ctx.createGain();
+  const peak = o.gain ?? 0.3;
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(peak, start + Math.min(0.01, dur / 3));
+  g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+  src.connect(f).connect(g).connect(dest);
+  src.start(start, Math.random() * 1.5);
+  src.stop(start + dur + 0.02);
+}
+
+function brassChord(ctx: Ctx, dest: AudioNode, freqs: number[], start: number, dur: number, gain = 0.07) {
+  for (const f of freqs) {
+    tone(ctx, dest, f, start, dur, { type: 'sawtooth', gain, attack: 0.03, lowpass: 2200, vibrato: dur > 0.4 ? 3 : 0 });
+    tone(ctx, dest, f, start, dur, { type: 'sawtooth', gain: gain * 0.6, attack: 0.03, detune: 9, lowpass: 1800 });
+  }
+}
+
+function drumroll(eng: SoundEngine, ctx: Ctx, dest: AudioNode, t: number, dur: number) {
+  const hits = Math.floor(dur / 0.04);
+  for (let i = 0; i < hits; i++) {
+    const p = i / hits;
+    noiseBurst(eng, ctx, dest, t + i * 0.04, 0.05, { gain: 0.08 + p * 0.22, freq: 1900, q: 0.8 });
+  }
+  // Closing accent with a soft cymbal.
+  noiseBurst(eng, ctx, dest, t + dur, 0.12, { gain: 0.4, freq: 1700, q: 0.7 });
+  noiseBurst(eng, ctx, dest, t + dur, 0.9, { gain: 0.12, type: 'highpass', freq: 6000 });
+}
+
+type Synth = (eng: SoundEngine, ctx: Ctx, dest: AudioNode, t: number) => void;
+
+const SOUNDS: Record<SoundName, Synth> = {
+  chime: (_e, ctx, d, t) => {
+    [C6, E6, G6].forEach((f, i) => {
+      tone(ctx, d, f, t + i * 0.14, 1.3, { gain: 0.12, release: 1.1 });
+      tone(ctx, d, f * 2, t + i * 0.14, 0.6, { gain: 0.03, release: 0.5 });
+    });
+  },
+  shortChime: (_e, ctx, d, t) => {
+    [G5, C6].forEach((f, i) => tone(ctx, d, f, t + i * 0.1, 0.7, { gain: 0.12, release: 0.6 }));
+  },
+  drumroll: (e, ctx, d, t) => drumroll(e, ctx, d, t, 1.0),
+  shortDrumroll: (e, ctx, d, t) => drumroll(e, ctx, d, t, 0.45),
+  swish: (e, ctx, d, t) => {
+    noiseBurst(e, ctx, d, t, 0.9, { gain: 0.25, freq: 350, sweepTo: 2600, q: 0.6 });
+  },
+  brassSting: (_e, ctx, d, t) => {
+    brassChord(ctx, d, [C4, E4, G4], t, 0.12);
+    brassChord(ctx, d, [C5, E5, G5, C4], t + 0.16, 0.85);
+  },
+  correct: (_e, ctx, d, t) => {
+    tone(ctx, d, C6, t, 0.35, { gain: 0.16, type: 'triangle' });
+    tone(ctx, d, G6, t + 0.12, 0.6, { gain: 0.16, type: 'triangle', release: 0.45 });
+  },
+  buzzer: (_e, ctx, d, t) => {
+    tone(ctx, d, 92, t, 0.7, { type: 'square', gain: 0.12, lowpass: 900, release: 0.08 });
+    tone(ctx, d, 98, t, 0.7, { type: 'sawtooth', gain: 0.1, lowpass: 900, release: 0.08 });
+  },
+  click: (e, ctx, d, t) => {
+    noiseBurst(e, ctx, d, t, 0.025, { gain: 0.35, type: 'highpass', freq: 2500 });
+    tone(ctx, d, 1700, t, 0.02, { type: 'square', gain: 0.04, attack: 0.001, release: 0.015 });
+  },
+  press: (e, ctx, d, t) => {
+    noiseBurst(e, ctx, d, t, 0.03, { gain: 0.18, freq: 900, q: 1.5 });
+  },
+  applause: (e, ctx, d, t) => {
+    const src = ctx.createBufferSource();
+    src.buffer = e.applauseBuffer(ctx);
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = 2200;
+    f.Q.value = 0.5;
+    const g = ctx.createGain();
+    g.gain.value = 0.55;
+    src.connect(f).connect(g).connect(d);
+    src.start(t);
+  },
+  jingle: (_e, ctx, d, t) => {
+    const mel = [C5, E5, G5, C6, G5, C6];
+    mel.forEach((f, i) => tone(ctx, d, f, t + i * 0.13, i === mel.length - 1 ? 0.5 : 0.14, { type: 'square', gain: 0.05, lowpass: 3000 }));
+    [C4, G4].forEach((f, i) => tone(ctx, d, f, t + i * 0.39, 0.3, { type: 'triangle', gain: 0.12 }));
+    tone(ctx, d, C4, t + 0.78, 0.5, { type: 'triangle', gain: 0.12 });
+  },
+  fanfare: (_e, ctx, d, t) => {
+    const seq: [number, number, number][] = [
+      [G4, 0, 0.12], [G4, 0.14, 0.12], [G4, 0.28, 0.12], [C5, 0.42, 0.45],
+      [B4, 0.9, 0.14], [C5, 1.06, 0.14], [D5, 1.22, 0.14], [E5, 1.38, 0.9],
+    ];
+    seq.forEach(([f, o, dur]) => brassChord(ctx, d, [f, f / 2], t + o, dur, 0.06));
+    brassChord(ctx, d, [C4, E4, G4, C5], t + 1.38, 1.2, 0.05);
+  },
+  lose: (_e, ctx, d, t) => {
+    // "Wah wah wah wahhh" trombone.
+    const notes = [G4, NOTE(-3), F4, E4];
+    notes.forEach((f, i) => {
+      const long = i === notes.length - 1;
+      tone(ctx, d, f / 2, t + i * 0.42, long ? 1.1 : 0.38, {
+        type: 'sawtooth', gain: 0.12, lowpass: 900, attack: 0.05, vibrato: long ? 6 : 0,
+        glideTo: long ? (f / 2) * 0.94 : undefined,
+      });
+    });
+  },
+};

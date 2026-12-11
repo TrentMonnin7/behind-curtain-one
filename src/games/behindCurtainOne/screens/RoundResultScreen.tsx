@@ -1,0 +1,140 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { TopBar } from '../components/chrome';
+import { Scoreboard } from '../components/Scoreboard';
+import { Confetti, Curtains, GameButton, IconButton, Marquee, MenuIcon, Rays, UndoIcon } from '../components/ui';
+import { useReducedMotion, useSound, useTimers } from '../hooks/hooks';
+import type { GameActions } from '../hooks/useGame';
+import type { GameState } from '../state/gameState';
+import { SecretWord } from './RevealScreen';
+
+interface Props {
+  state: GameState;
+  act: GameActions;
+  onMenu: () => void;
+}
+
+type Stage = 'celebrate' | 'scores' | 'done';
+
+export function RoundResultScreen({ state, act, onMenu }: Props) {
+  const result = state.roundResult;
+  const reduced = useReducedMotion();
+  const sound = useSound();
+  const { after } = useTimers();
+  const success = !!result && result.winningTeam !== null;
+  const [stage, setStage] = useState<Stage>('celebrate');
+  const soundRef = useRef(sound);
+  useEffect(() => {
+    soundRef.current = sound;
+  }, [sound]);
+
+  useEffect(() => {
+    const s = soundRef.current;
+    if (success) {
+      s?.play('correct');
+      after(250, () => soundRef.current?.play('brassSting'));
+      after(500, () => soundRef.current?.play('applause'));
+      after(reduced ? 700 : 2000, () => setStage('scores'));
+    } else {
+      s?.play('lose');
+      after(reduced ? 500 : 1400, () => setStage('done'));
+    }
+    // Safety net so Continue is never withheld.
+    after(6000, () => setStage('done'));
+  }, [success, reduced, after]);
+
+  const onDrumDone = useCallback(() => setStage('done'), []);
+
+  if (!result) return null;
+  const { word, winningTeam, awardedPoints, oldScores, newScores } = result;
+  const ready = stage === 'done';
+  const continueLabel = state.winner !== null ? 'ON TO THE GRAND FINALE!' : 'CONTINUE';
+
+  const boards = (
+    <div className={`bco-boards bco-boards--result ${stage === 'celebrate' && success ? 'is-waiting' : ''}`}>
+      {([0, 1] as const).map((t) => (
+        <Scoreboard
+          key={t}
+          team={t}
+          name={state.teamNames[t]}
+          score={newScores[t]}
+          animateFrom={winningTeam === t ? oldScores[t] : undefined}
+          play={winningTeam === t && stage !== 'celebrate'}
+          onDrumDone={winningTeam === t ? onDrumDone : undefined}
+          highlight={winningTeam === t}
+          size="md"
+        />
+      ))}
+    </div>
+  );
+
+  const footer = (
+    <div className="bco-result__actions">
+      {ready && (
+        <GameButton variant="gold" size="xl" onClick={act.continueOn}>
+          {continueLabel}
+        </GameButton>
+      )}
+      <button type="button" className="bco-linkbtn bco-linkbtn--light" onClick={act.undo}>
+        <UndoIcon /> Undo — that call was a mistake
+      </button>
+    </div>
+  );
+
+  const topbar = (
+    <TopBar
+      className="bco-topbar--overlay"
+      left={
+        <IconButton label="Game menu" onClick={onMenu}>
+          <MenuIcon />
+        </IconButton>
+      }
+    />
+  );
+
+  if (success && winningTeam !== null) {
+    return (
+      <div className={`bco-screen bco-screen--velvet bco-result bco-result--win bco-result--t${winningTeam}`}>
+        <Rays />
+        {!reduced && <Confetti count={36} />}
+        {topbar}
+        <main className="bco-scroll bco-result__main">
+          <Marquee variant="velvet" className="bco-result__frame" spacing={22}>
+            <h2 className="bco-result__headline">THAT’S THE WORD!</h2>
+            <div className="bco-result__word">
+              <SecretWord word={word} />
+            </div>
+            <p className="bco-result__points">
+              <span className="bco-result__plus">+{awardedPoints}</span>
+              <span className="bco-result__pts">{awardedPoints === 1 ? 'POINT' : 'POINTS'}</span>
+            </p>
+            <p className="bco-result__team">
+              for <span className={`bco-teamtag bco-teamtag--t${winningTeam}`}>{state.teamNames[winningTeam]}</span>
+            </p>
+          </Marquee>
+          {boards}
+          {footer}
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bco-screen bco-screen--velvet bco-result bco-result--wrap">
+      <Curtains state="closed" valance />
+      {topbar}
+      <main className="bco-scroll bco-result__main">
+        <div className="bco-wrapcard">
+          <h2 className="bco-result__headline bco-result__headline--wrap">THAT’S A WRAP!</h2>
+          <p className="bco-reveal__kicker">THE WORD WAS</p>
+          <Marquee variant="cream" className="bco-wordmarquee bco-wordmarquee--sm" spacing={18} chase={false}>
+            <SecretWord word={word} />
+          </Marquee>
+          <p className="bco-result__nopoints">NO POINTS AWARDED</p>
+          <p className="bco-result__better">BETTER LUCK NEXT ROUND!</p>
+        </div>
+        {boards}
+        {footer}
+      </main>
+    </div>
+  );
+}

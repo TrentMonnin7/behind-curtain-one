@@ -1,0 +1,305 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BehindCurtainOne } from '../BehindCurtainOne';
+import { ScoreDrum } from '../components/ScoreDrum';
+import { createInitialState, type GameState } from '../state/gameState';
+import { WORD_BANK } from '../state/words';
+import { REVEAL_TIMING } from '../screens/RevealScreen';
+
+const FIRST_WORD = WORD_BANK[0];
+
+function advance(ms: number) {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+}
+
+function setReducedMotion(reduce: boolean) {
+  window.matchMedia = vi.fn((query: string) => ({
+    matches: reduce && query.includes('reduce'),
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  })) as unknown as typeof window.matchMedia;
+}
+
+const click = (el: HTMLElement) => fireEvent.click(el);
+const btn = (name: RegExp | string) => screen.getByRole('button', { name });
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date', 'performance'] });
+  vi.spyOn(Math, 'random').mockReturnValue(0);
+  setReducedMotion(false);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+function goToGameplay(names: [string, string] = ['Velvet', 'Brass']) {
+  render(<BehindCurtainOne handleHistory={false} />);
+  click(btn('PLAY'));
+  fireEvent.change(screen.getByLabelText('TEAM ONE'), { target: { value: names[0] } });
+  fireEvent.change(screen.getByLabelText('TEAM TWO'), { target: { value: names[1] } });
+  click(btn(/LET.S PLAY/));
+  click(btn(/TAP HERE/));
+  advance(REVEAL_TIMING.full.done + 10);
+  click(btn(/WE.RE READY/));
+  advance(REVEAL_TIMING.closeMs + 200);
+}
+
+describe('menu and setup', () => {
+  it('shows the menu with PLAY and RULES, and rules has Back', () => {
+    render(<BehindCurtainOne handleHistory={false} />);
+    expect(screen.getByRole('heading', { name: 'Behind Curtain One' })).toBeInTheDocument();
+    expect(screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'ONE WORD. ONE GUESS. BIG POINTS.')).toBeInTheDocument();
+    click(btn('RULES'));
+    expect(screen.getByText(/award|wins all remaining points/i)).toBeInTheDocument();
+    click(screen.getAllByRole('button', { name: /back/i })[0]);
+    expect(btn('PLAY')).toBeInTheDocument();
+  });
+
+  it('defaults to Classic 25 and lets you pick exactly one target', () => {
+    render(<BehindCurtainOne handleHistory={false} />);
+    click(btn('PLAY'));
+    expect(screen.getByRole('radio', { name: /25/ })).toHaveAttribute('aria-checked', 'true');
+    click(screen.getByRole('radio', { name: /50/ }));
+    expect(screen.getByRole('radio', { name: /50/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: /25/ })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('radio', { name: /15/ })).toHaveAttribute('aria-checked', 'false');
+  });
+});
+
+describe('secret reveal', () => {
+  it('keeps the word out of the DOM until revealed, holds, then removes it before gameplay', () => {
+    render(<BehindCurtainOne handleHistory={false} />);
+    click(btn('PLAY'));
+    click(btn(/LET.S PLAY/));
+    expect(screen.getByText('CLUE GIVERS ONLY!')).toBeInTheDocument();
+    expect(screen.getByText('ROUND 1')).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain(FIRST_WORD);
+
+    const tap = btn(/TAP HERE/);
+    click(tap);
+    click(tap); // duplicate tap is harmless
+    // Title card + announcer line on the first round.
+    expect(screen.getByText("Let's see what's behind curtain number one!")).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain(FIRST_WORD);
+    advance(REVEAL_TIMING.full.done - 100);
+    // Not yet interactive and hidden from assistive tech while the curtains open.
+    expect(screen.queryByRole('button', { name: /WE.RE READY/ })).toBeNull();
+    advance(200);
+    expect(screen.getByText(FIRST_WORD)).toBeInTheDocument();
+    expect(screen.getByText('MEMORIZE THE WORD')).toBeInTheDocument();
+
+    // Holds indefinitely.
+    advance(60_000);
+    expect(screen.getByText(FIRST_WORD)).toBeInTheDocument();
+
+    click(btn(/WE.RE READY/));
+    advance(REVEAL_TIMING.closeMs + 200);
+    expect(screen.getByText('POINTS AVAILABLE')).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain(FIRST_WORD);
+  });
+});
+
+describe('gameplay', () => {
+  it('scores, undoes, peeks privately and never shows the word on the main screen', () => {
+    goToGameplay();
+    expect(screen.getByText('ROUND 1')).toBeInTheDocument();
+    expect(screen.getByText('FIRST TO 25')).toBeInTheDocument();
+    expect(screen.getByText('ON THE AIR')).toBeInTheDocument();
+    expect(screen.getByText('STAND BY')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Velvet score: 0 points' })).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain(FIRST_WORD);
+
+    // Incorrect: points drop and Brass goes on the air.
+    click(btn('Incorrect guess'));
+    expect(screen.getByLabelText('9 of 10 bulbs lit')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Brass scoreboard' })).getByText('ON THE AIR')).toBeInTheDocument();
+
+    // Double tap protection: an immediate second tap is ignored.
+    click(btn('Incorrect guess'));
+    expect(screen.getByLabelText('9 of 10 bulbs lit')).toBeInTheDocument();
+
+    // Undo.
+    click(btn(/Undo last call/));
+    expect(screen.getByLabelText('10 of 10 bulbs lit')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Velvet scoreboard' })).getByText('ON THE AIR')).toBeInTheDocument();
+    advance(500);
+
+    // Private peek: warning first, explicit reveal, hide; turn unchanged.
+    click(btn(/View secret word/));
+    expect(screen.getByRole('dialog', { name: /Clue givers only/ })).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain(FIRST_WORD);
+    click(btn(/SHOW THE WORD/));
+    expect(screen.getByText(FIRST_WORD)).toBeInTheDocument();
+    click(btn(/HIDE WORD/));
+    expect(document.body.textContent).not.toContain(FIRST_WORD);
+    expect(screen.getByLabelText('10 of 10 bulbs lit')).toBeInTheDocument();
+
+    // Two misses then correct = 8 to the starting team.
+    click(btn('Incorrect guess'));
+    advance(500);
+    click(btn('Incorrect guess'));
+    advance(500);
+    click(btn(/Correct: award 8 points to Velvet/));
+    expect(screen.getByText('THAT’S THE WORD!')).toBeInTheDocument();
+    expect(screen.getByText(FIRST_WORD)).toBeInTheDocument();
+    expect(screen.getByText('+8')).toBeInTheDocument();
+    expect(screen.getByText('Velvet', { selector: '.bco-teamtag' })).toBeInTheDocument();
+    // Score is already committed (label shows the final score immediately).
+    expect(screen.getByRole('img', { name: 'Velvet score: 8 points' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Brass score: 0 points' })).toBeInTheDocument();
+
+    // Continue appears after celebration + drum animation.
+    expect(screen.queryByRole('button', { name: 'CONTINUE' })).toBeNull();
+    advance(2100);
+    expect(screen.queryByRole('button', { name: 'CONTINUE' })).toBeNull(); // drums still rolling
+    advance(3000);
+    click(btn('CONTINUE'));
+
+    // Change of cast waits for confirmation.
+    expect(screen.getByText('CHANGE OF CAST!')).toBeInTheDocument();
+    advance(60_000);
+    expect(screen.getByText('CHANGE OF CAST!')).toBeInTheDocument();
+    click(btn('NEXT ROUND'));
+
+    // Round 2: shorter reveal, a fresh word, Brass starts.
+    expect(screen.getByText('ROUND 2')).toBeInTheDocument();
+    click(btn(/TAP HERE/));
+    expect(screen.queryByText("Let's see what's behind curtain number one!")).toBeNull();
+    advance(REVEAL_TIMING.short.done + 10);
+    const secondWord = WORD_BANK[1];
+    expect(screen.getByText(secondWord)).toBeInTheDocument();
+    click(btn(/WE.RE READY/));
+    advance(REVEAL_TIMING.closeMs + 200);
+    expect(within(screen.getByRole('region', { name: 'Brass scoreboard' })).getByText('ON THE AIR')).toBeInTheDocument();
+    expect(screen.getByLabelText('10 of 10 bulbs lit')).toBeInTheDocument();
+  });
+
+  it('undo from the result screen restores the full previous state', () => {
+    goToGameplay();
+    click(btn('Incorrect guess'));
+    advance(500);
+    click(btn(/Correct: award 9 points to Brass/));
+    expect(screen.getByRole('img', { name: 'Brass score: 9 points' })).toBeInTheDocument();
+    click(btn(/Undo — that call was a mistake/));
+    expect(screen.getByRole('img', { name: 'Brass score: 0 points' })).toBeInTheDocument();
+    expect(screen.getByLabelText('9 of 10 bulbs lit')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Brass scoreboard' })).getByText('ON THE AIR')).toBeInTheDocument();
+  });
+
+  it('ten misses shows THAT’S A WRAP with the word and no points', () => {
+    goToGameplay();
+    for (let i = 0; i < 10; i++) {
+      click(btn('Incorrect guess'));
+      advance(500);
+    }
+    expect(screen.getByText('THAT’S A WRAP!')).toBeInTheDocument();
+    expect(screen.getByText('THE WORD WAS')).toBeInTheDocument();
+    expect(screen.getByText(FIRST_WORD)).toBeInTheDocument();
+    expect(screen.getByText('NO POINTS AWARDED')).toBeInTheDocument();
+    expect(screen.getByText('BETTER LUCK NEXT ROUND!')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Velvet score: 0 points' })).toBeInTheDocument();
+    advance(2000);
+    click(btn('CONTINUE'));
+    expect(screen.getByText('CHANGE OF CAST!')).toBeInTheDocument();
+  });
+
+  it('menu button asks before leaving a match', () => {
+    goToGameplay();
+    click(btn('Game menu'));
+    expect(screen.getByRole('alertdialog', { name: 'Leave this match?' })).toBeInTheDocument();
+    click(btn('KEEP PLAYING'));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    click(btn('Game menu'));
+    click(btn('LEAVE MATCH'));
+    expect(btn('PLAY')).toBeInTheDocument();
+  });
+});
+
+describe('finale', () => {
+  function winningState(): GameState {
+    const s = createInitialState(['Velvet', 'A Very Long Team Name That Keeps Going', ], 25);
+    return {
+      ...s,
+      phase: 'roundResult',
+      matchId: 1,
+      roundNumber: 4,
+      scores: [27, 17],
+      winner: 0,
+      secretWord: 'ROCKET',
+      roundResult: { word: 'ROCKET', winningTeam: 0, awardedPoints: 10, oldScores: [17, 17], newScores: [27, 17] },
+      undoStack: [{ scores: [17, 17], activeTeam: 0, availablePoints: 10, roundResult: null, winner: null }],
+    };
+  }
+
+  it('skips change of cast, reveals the actual winner and exact scores, and Play Again keeps setup', () => {
+    render(<BehindCurtainOne handleHistory={false} initialState={winningState()} />);
+    advance(2100);
+    advance(3000);
+    click(btn('ON TO THE GRAND FINALE!'));
+    expect(screen.queryByText('CHANGE OF CAST!')).toBeNull();
+    expect(screen.getByText('GRAND FINALE')).toBeInTheDocument();
+    expect(screen.getByText('AND THE WINNERS ARE…')).toBeInTheDocument();
+    expect(screen.queryByText('Velvet', { selector: '.bco-winnername' })).toBeNull(); // dramatic pause
+    advance(2500);
+    expect(screen.getByText('Velvet', { selector: '.bco-winnername' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Velvet score: 27 points' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'A Very Long Team Name That Keeps Going score: 17 points' })).toBeInTheDocument();
+    click(btn('PLAY AGAIN'));
+    expect(screen.getByLabelText('TEAM ONE')).toHaveValue('Velvet');
+    expect(screen.getByRole('radio', { name: /25/ })).toHaveAttribute('aria-checked', 'true');
+  });
+});
+
+describe('mechanical drum', () => {
+  it('rolls forward to the exact score with a carry (08 → 16)', () => {
+    const onDone = vi.fn();
+    const { container } = render(<ScoreDrum score={16} from={8} play label="Team" onDone={onDone} />);
+    const drum = container.querySelector('.bco-drum')!;
+    expect(drum.getAttribute('data-score')).toBe('8');
+    expect(screen.getByRole('img', { name: 'Team: 16 points' })).toBeInTheDocument();
+    advance(400);
+    expect(Number(drum.getAttribute('data-score'))).toBeGreaterThan(8);
+    advance(4000);
+    expect(drum.getAttribute('data-score')).toBe('16');
+    const digits = [...container.querySelectorAll('.bco-reel')].map((r) => r.getAttribute('data-digit'));
+    expect(digits).toEqual(['1', '6']);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [19, 29, ['2', '9']],
+    [49, 59, ['5', '9']],
+  ])('%i → %i lands exactly', (from, to, digits) => {
+    const { container } = render(<ScoreDrum score={to} from={from} play label="Team" />);
+    advance(5000);
+    expect([...container.querySelectorAll('.bco-reel')].map((r) => r.getAttribute('data-digit'))).toEqual(digits);
+  });
+
+  it('snaps immediately with reduced motion', () => {
+    setReducedMotion(true);
+    const onDone = vi.fn();
+    const { container } = render(<ScoreDrum score={16} from={8} play label="Team" onDone={onDone} />);
+    expect(container.querySelector('.bco-drum')!.getAttribute('data-score')).toBe('16');
+    expect([...container.querySelectorAll('.bco-reel')].map((r) => r.getAttribute('data-digit'))).toEqual(['1', '6']);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('audio', () => {
+  it('works without Web Audio or speech synthesis and remembers mute', () => {
+    render(<BehindCurtainOne handleHistory={false} />);
+    const mute = btn(/Sound on/);
+    click(mute);
+    expect(btn(/Sound off/)).toHaveAttribute('aria-pressed', 'true');
+    expect(localStorage.getItem('bco:muted')).toBe('1');
+  });
+});
