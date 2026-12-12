@@ -128,7 +128,8 @@ export function BulbRow({ total, lit, label }: { total: number; lit: number; lab
 // Velvet curtains
 // ---------------------------------------------------------------------------
 
-export type CurtainState = 'closed' | 'open' | 'opening' | 'closing';
+/** `parting` slides the drapes fully off-screen (used to leave the menu). */
+export type CurtainState = 'closed' | 'open' | 'opening' | 'closing' | 'parting';
 
 interface CurtainsProps {
   state: CurtainState;

@@ -36,6 +36,11 @@ export class SoundEngine {
   private muted: boolean;
   private listeners = new Set<(muted: boolean) => void>();
   private disposed = false;
+  private musicUrl: string | null = null;
+  private musicBuf: Promise<AudioBuffer | null> | null = null;
+  private musicSrc: AudioBufferSourceNode | null = null;
+  private musicGain: GainNode | null = null;
+  private musicToken = 0;
 
   constructor() {
     this.muted = readMuted();
@@ -85,8 +90,81 @@ export class SoundEngine {
     }
   }
 
-  /** Stop every scheduled sound. */
+  /** Fetch and decode a music track ahead of time (safe to call repeatedly). */
+  preloadMusic(url: string) {
+    if (this.musicUrl === url && this.musicBuf) return;
+    const ctx = this.getCtx();
+    if (!ctx || typeof fetch === 'undefined') return;
+    this.musicUrl = url;
+    this.musicBuf = fetch(url)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`music ${r.status}`))))
+      .then((ab) => ctx.decodeAudioData(ab))
+      .catch(() => null);
+  }
+
+  /** Play a music track once from the start. Missing or undecodable files are ignored. */
+  playMusic(url: string, volume = 0.85) {
+    if (this.muted || this.disposed) return;
+    const ctx = this.getCtx();
+    if (!ctx) return;
+    this.preloadMusic(url);
+    this.stopMusic();
+    const token = ++this.musicToken;
+    this.musicBuf?.then((buf) => {
+      if (!buf || token !== this.musicToken || this.muted || !this.ctx || !this.master) return;
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const g = ctx.createGain();
+        g.gain.value = volume;
+        src.connect(g).connect(this.master);
+        src.start();
+        src.onended = () => {
+          if (this.musicSrc === src) {
+            this.musicSrc = null;
+            this.musicGain = null;
+          }
+        };
+        this.musicSrc = src;
+        this.musicGain = g;
+      } catch {
+        /* ignore */
+      }
+    });
+  }
+
+  /** Fade the current music out over `seconds`, then stop it. */
+  fadeOutMusic(seconds = 0.8) {
+    this.musicToken++;
+    const { ctx, musicSrc: src, musicGain: g } = this;
+    this.musicSrc = null;
+    this.musicGain = null;
+    if (!ctx || !src || !g) return;
+    try {
+      const t = ctx.currentTime;
+      g.gain.cancelScheduledValues(t);
+      g.gain.setValueAtTime(g.gain.value, t);
+      g.gain.linearRampToValueAtTime(0, t + seconds);
+      src.stop(t + seconds + 0.05);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  stopMusic() {
+    this.musicToken++;
+    try {
+      this.musicSrc?.stop();
+    } catch {
+      /* ignore */
+    }
+    this.musicSrc = null;
+    this.musicGain = null;
+  }
+
+  /** Stop every scheduled sound, including music. */
   stopAll() {
+    this.stopMusic();
     if (this.ctx && this.master) {
       try {
         const old = this.master;

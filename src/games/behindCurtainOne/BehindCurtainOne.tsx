@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import './fonts';
 import './behindCurtainOne.css';
+import { MENU_MUSIC_URL } from './audio/music';
 import { SoundEngine } from './audio/soundEngine';
+import { Curtains } from './components/ui';
 import { ConfirmDialog } from './components/chrome';
 import { SoundContext } from './hooks/hooks';
 import { useGame } from './hooks/useGame';
-import type { GameState, Phase } from './state/gameState';
+import type { GameState, Phase, Target } from './state/gameState';
 import { ChangeCastScreen } from './screens/ChangeCastScreen';
 import { FinaleScreen } from './screens/FinaleScreen';
 import { GameplayScreen } from './screens/GameplayScreen';
@@ -35,12 +37,52 @@ export function BehindCurtainOne({ onExit, initialState, handleHistory = true }:
   const { state, act } = useGame(initialState);
   const [engine, setEngine] = useState<SoundEngine | null>(null);
   const [confirmQuit, setConfirmQuit] = useState(false);
+  /** The menu stays on top as an overlay while it fades and its curtains part. */
+  const [menuLeaving, setMenuLeaving] = useState(false);
+  /** Curtains part over setup when replaying from the finale. */
+  const [replayCurtain, setReplayCurtain] = useState(false);
 
   useEffect(() => {
     const e = new SoundEngine();
     setEngine(e);
+    e.preloadMusic(MENU_MUSIC_URL);
     return () => e.dispose();
   }, []);
+
+  useEffect(() => {
+    if (state.phase === 'menu') setMenuLeaving(false);
+  }, [state.phase]);
+
+  useEffect(() => {
+    if (!replayCurtain) return;
+    const id = setTimeout(() => setReplayCurtain(false), 1250);
+    return () => clearTimeout(id);
+  }, [replayCurtain]);
+
+  /** Leave the menu: start the theme (inside the tap, so mobile allows audio), then transition. */
+  const leaveMenu = useCallback(
+    (go: () => void) => {
+      if (menuLeaving) return;
+      engine?.unlock();
+      engine?.playMusic(MENU_MUSIC_URL);
+      setMenuLeaving(true);
+      go();
+    },
+    [engine, menuLeaving],
+  );
+
+  const startMatch = useCallback(
+    (names: [string, string], target: Target) => {
+      engine?.fadeOutMusic(1.2);
+      act.startMatch(names, target);
+    },
+    [engine, act],
+  );
+
+  const playAgain = useCallback(() => {
+    setReplayCurtain(true);
+    act.playAgain();
+  }, [act]);
 
   const quit = useCallback(() => {
     setConfirmQuit(false);
@@ -100,7 +142,13 @@ export function BehindCurtainOne({ onExit, initialState, handleHistory = true }:
   let screen: ReactNode;
   switch (state.phase) {
     case 'menu':
-      screen = <MenuScreen onPlay={act.openSetup} onRules={act.openRules} onExit={onExit} />;
+      screen = (
+        <MenuScreen
+          onPlay={() => leaveMenu(act.openSetup)}
+          onRules={() => leaveMenu(act.openRules)}
+          onExit={onExit}
+        />
+      );
       break;
     case 'rules':
       screen = <RulesScreen onBack={act.openMenu} />;
@@ -111,7 +159,7 @@ export function BehindCurtainOne({ onExit, initialState, handleHistory = true }:
           key={`setup-${state.matchId}`}
           initialNames={state.teamNames}
           initialTarget={state.target}
-          onStart={act.startMatch}
+          onStart={startMatch}
           onBack={act.openMenu}
         />
       );
@@ -133,7 +181,7 @@ export function BehindCurtainOne({ onExit, initialState, handleHistory = true }:
       screen = <ChangeCastScreen key={`cast-${state.matchId}-${state.roundNumber}`} state={state} act={act} onMenu={openMenuDialog} />;
       break;
     case 'finale':
-      screen = <FinaleScreen key={`finale-${state.matchId}`} state={state} act={act} />;
+      screen = <FinaleScreen key={`finale-${state.matchId}`} state={state} act={{ ...act, playAgain }} />;
       break;
   }
 
@@ -141,6 +189,16 @@ export function BehindCurtainOne({ onExit, initialState, handleHistory = true }:
     <SoundContext.Provider value={engine}>
       <div className="bco">
         {screen}
+        {menuLeaving && state.phase !== 'menu' && (
+          <div className="bco-overlay">
+            <MenuScreen leaving onLeft={() => setMenuLeaving(false)} onPlay={() => undefined} onRules={() => undefined} />
+          </div>
+        )}
+        {replayCurtain && state.phase === 'setup' && (
+          <div className="bco-overlay" aria-hidden="true">
+            <Curtains state="parting" duration={1200} />
+          </div>
+        )}
         {confirmQuit && MATCH_PHASES.has(state.phase) && (
           <ConfirmDialog
             title="Leave this match?"

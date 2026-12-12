@@ -576,6 +576,33 @@
   animation: bco-drape-close var(--curtain-ms, 650ms) cubic-bezier(0.5, 0, 0.4, 1) forwards;
 }
 
+.bco-curtains--parting .bco-drape--left {
+  animation: bco-drape-part-left var(--curtain-ms, 1400ms) cubic-bezier(0.55, 0.05, 0.3, 1) forwards;
+}
+
+.bco-curtains--parting .bco-drape--right {
+  animation: bco-drape-part-right var(--curtain-ms, 1400ms) cubic-bezier(0.55, 0.05, 0.3, 1) forwards;
+}
+
+.bco-curtains--parting .bco-valance {
+  animation: bco-valance-lift var(--curtain-ms, 1400ms) cubic-bezier(0.55, 0.05, 0.3, 1) forwards;
+}
+
+@keyframes bco-drape-part-left {
+  from { transform: none; }
+  to { transform: translateX(-104%); }
+}
+
+@keyframes bco-drape-part-right {
+  from { transform: none; }
+  to { transform: translateX(104%); }
+}
+
+@keyframes bco-valance-lift {
+  0%, 35% { transform: none; }
+  100% { transform: translateY(-110%); }
+}
+
 @keyframes bco-drape-open {
   from { transform: none; }
   to { transform: scaleX(0.2); }
@@ -681,6 +708,35 @@
 }
 
 /* --- Menu ---------------------------------------------------------------- */
+
+.bco-menu__curtains {
+  z-index: 1;
+}
+
+.bco-menu__fade {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  padding: inherit;
+  transition: opacity var(--fade-ms, 450ms) ease-out;
+}
+
+.bco-menu.is-leaving {
+  background: transparent;
+}
+
+.bco-menu.is-leaving .bco-menu__fade {
+  opacity: 0;
+}
+
+.bco-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
 
 .bco-menu__main {
   position: relative;

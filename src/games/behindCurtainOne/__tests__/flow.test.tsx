@@ -5,6 +5,7 @@ import { ScoreDrum } from '../components/ScoreDrum';
 import { createInitialState, type GameState } from '../state/gameState';
 import { WORD_BANK } from '../state/words';
 import { REVEAL_TIMING } from '../screens/RevealScreen';
+import { MENU_EXIT_TIMING } from '../screens/MenuScreen';
 
 const FIRST_WORD = WORD_BANK[0];
 
@@ -62,6 +63,31 @@ describe('menu and setup', () => {
     expect(screen.getByText(/award|wins all remaining points/i)).toBeInTheDocument();
     click(screen.getAllByRole('button', { name: /back/i })[0]);
     expect(btn('PLAY')).toBeInTheDocument();
+  });
+
+  it('PLAY fades the menu, parts the curtains over setup, then removes the overlay', () => {
+    const { container } = render(<BehindCurtainOne handleHistory={false} />);
+    expect(container.querySelector('.bco-menu .bco-curtains--closed')).not.toBeNull();
+    click(btn('PLAY'));
+    // Setup is already underneath; the menu stays on top as a non-interactive overlay.
+    expect(screen.getByLabelText('TEAM ONE')).toBeInTheDocument();
+    const overlay = container.querySelector('.bco-overlay .bco-menu.is-leaving');
+    expect(overlay).not.toBeNull();
+    expect(overlay).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByRole('button', { name: 'PLAY' })).toBeNull();
+    advance(MENU_EXIT_TIMING.fadeMs + 10);
+    expect(container.querySelector('.bco-overlay .bco-curtains--parting')).not.toBeNull();
+    advance(MENU_EXIT_TIMING.openMs);
+    expect(container.querySelector('.bco-overlay')).toBeNull();
+  });
+
+  it('RULES uses the same curtain exit', () => {
+    const { container } = render(<BehindCurtainOne handleHistory={false} />);
+    click(btn('RULES'));
+    expect(screen.getByText('HOW TO PLAY')).toBeInTheDocument();
+    expect(container.querySelector('.bco-overlay .bco-menu.is-leaving')).not.toBeNull();
+    advance(MENU_EXIT_TIMING.fadeMs + MENU_EXIT_TIMING.openMs + 10);
+    expect(container.querySelector('.bco-overlay')).toBeNull();
   });
 
   it('defaults to Classic 25 and lets you pick exactly one target', () => {

@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { TopBar } from '../components/chrome';
-import { BackIcon, Curtains, GameButton, IconButton, Marquee, Starburst } from '../components/ui';
-import { useReducedMotion } from '../hooks/hooks';
+import { BackIcon, GameButton, IconButton, Marquee, Starburst } from '../components/ui';
 import { DEFAULT_TEAM_NAMES, MAX_TEAM_NAME_LENGTH, TARGETS, type Target, type TeamIndex } from '../state/gameState';
 
 interface Props {
@@ -14,17 +13,10 @@ interface Props {
 const prefill = (name: string, i: TeamIndex) => (name === DEFAULT_TEAM_NAMES[i] ? '' : name);
 
 export function SetupScreen({ initialNames, initialTarget, onStart, onBack }: Props) {
-  const reduced = useReducedMotion();
   const [names, setNames] = useState<[string, string]>([prefill(initialNames[0], 0), prefill(initialNames[1], 1)]);
   const [target, setTarget] = useState<Target>(initialTarget);
-  const [transitionDone, setTransitionDone] = useState(reduced);
   const [starting, setStarting] = useState(false);
 
-  useEffect(() => {
-    if (transitionDone) return;
-    const id = setTimeout(() => setTransitionDone(true), 1000);
-    return () => clearTimeout(id);
-  }, [transitionDone]);
 
   const setName = (i: TeamIndex, v: string) =>
     setNames((n) => (i === 0 ? [v, n[1]] : [n[0], v]));
@@ -112,11 +104,6 @@ export function SetupScreen({ initialNames, initialTarget, onStart, onBack }: Pr
           </GameButton>
         </form>
       </main>
-      {!transitionDone && (
-        <div className="bco-transition">
-          <Curtains state="opening" duration={900} />
-        </div>
-      )}
     </div>
   );
 }
