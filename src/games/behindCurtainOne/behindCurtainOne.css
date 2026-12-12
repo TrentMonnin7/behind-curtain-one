@@ -1262,8 +1262,39 @@
   object-fit: contain;
   filter: drop-shadow(0 0 22px rgba(255, 220, 120, 0.45)) drop-shadow(0 14px 18px rgba(0, 0, 0, 0.55));
   animation: bco-host-in 0.55s cubic-bezier(0.25, 1.3, 0.5, 1) both;
+  transition: height 0.5s cubic-bezier(0.3, 1.3, 0.5, 1);
   user-select: none;
   -webkit-user-select: none;
+}
+
+.bco-host__round,
+.bco-host__shout {
+  display: block;
+}
+
+.bco-host__round {
+  width: fit-content;
+  margin: 0 auto 0.35rem;
+  padding: 0.15rem 0.8rem;
+  border-radius: 999px;
+  background: var(--bco-chocolate);
+  color: var(--bco-bulb);
+  font-size: 0.8em;
+  letter-spacing: 0.14em;
+}
+
+.bco-host__shout {
+  font-size: 1.15em;
+  letter-spacing: 0.02em;
+}
+
+/* Compact: leaves room below for the tap target or buttons. */
+.bco-host--compact .bco-host__img {
+  height: min(30vh, 15rem);
+}
+
+.bco-host--compact .bco-host__bubble {
+  margin-bottom: 0.9rem !important;
 }
 
 @keyframes bco-host-in {

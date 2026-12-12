@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { TopBar } from '../components/chrome';
-import { HostSays } from '../components/Host';
+import { CallCluegivers, HostSays } from '../components/Host';
 import { Curtains, GameButton, IconButton, Marquee, MenuIcon, type CurtainState } from '../components/ui';
 import { useReducedMotion, useSound, useTimers } from '../hooks/hooks';
 import type { GameActions } from '../hooks/useGame';
@@ -162,10 +162,16 @@ export function RevealScreen({ state, act, onMenu }: Props) {
 
       {frontVisible && (
         <div className="bco-reveal__front">
+          {/* The host stays on stage from the round call through round one's drum roll. */}
+          {(phase === 'revealClosed' || (first && (anim === 'title' || anim === 'drumroll'))) && (
+            <HostSays
+              compact={phase === 'revealClosed'}
+              lineKey={phase === 'revealClosed' ? 'call' : 'curtain'}
+              line={phase === 'revealClosed' ? <CallCluegivers round={roundNumber} /> : ANNOUNCER_REVEAL_LINE}
+            />
+          )}
           {phase === 'revealClosed' && (
             <>
-              <p className="bco-roundtag">ROUND {roundNumber}</p>
-              <h2 className="bco-reveal__title">CLUE GIVERS ONLY!</h2>
               <p className="bco-reveal__sub">Guessers, look away.</p>
               <button
                 type="button"
@@ -180,10 +186,6 @@ export function RevealScreen({ state, act, onMenu }: Props) {
                 <span className="bco-visually-hidden"> to reveal the secret word to the clue givers</span>
               </button>
             </>
-          )}
-          {/* Round one: the host delivers his line and stays on through the drum roll. */}
-          {phase === 'revealAnimating' && first && (anim === 'title' || anim === 'drumroll') && (
-            <HostSays line={ANNOUNCER_REVEAL_LINE} />
           )}
         </div>
       )}

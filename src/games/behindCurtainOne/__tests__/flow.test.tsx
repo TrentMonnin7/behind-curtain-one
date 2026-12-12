@@ -107,8 +107,10 @@ describe('secret reveal', () => {
     render(<BehindCurtainOne handleHistory={false} />);
     click(btn('PLAY'));
     click(btn(/LET.S PLAY/));
+    // The host calls the round and the clue givers.
     expect(screen.getByText('CLUE GIVERS ONLY!')).toBeInTheDocument();
-    expect(screen.getByText('ROUND 1')).toBeInTheDocument();
+    expect(screen.getByText('ROUND 1!')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /host/ })).toBeInTheDocument();
     expect(document.body.textContent).not.toContain(FIRST_WORD);
 
     const tap = btn(/TAP HERE/);
@@ -164,6 +166,7 @@ describe('gameplay', () => {
     click(btn(/View secret word/));
     expect(screen.getByRole('dialog', { name: /Clue givers only/ })).toBeInTheDocument();
     expect(document.body.textContent).not.toContain(FIRST_WORD);
+    expect(screen.getByRole('dialog')).toHaveTextContent('CLUE GIVERS ONLY!');
     click(btn(/SHOW THE WORD/));
     expect(screen.getByText(FIRST_WORD)).toBeInTheDocument();
     click(btn(/HIDE WORD/));
@@ -198,7 +201,7 @@ describe('gameplay', () => {
     click(btn('NEXT ROUND'));
 
     // Round 2: shorter reveal, a fresh word, Brass starts.
-    expect(screen.getByText('ROUND 2')).toBeInTheDocument();
+    expect(screen.getByText('ROUND 2!')).toBeInTheDocument();
     click(btn(/TAP HERE/));
     expect(screen.queryByText("Let's see what's behind curtain number one!")).toBeNull();
     advance(REVEAL_TIMING.short.done + 10);

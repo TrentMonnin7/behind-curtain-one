@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Logo } from '../components/art';
 import { TopBar } from '../components/chrome';
 import { Scoreboard } from '../components/Scoreboard';
+import { CallCluegivers, HostSays } from '../components/Host';
 import {
   BulbRow, CheckIcon, CrossIcon, Curtains, EyeIcon, GameButton, IconButton, Marquee, MenuIcon, UndoIcon,
 } from '../components/ui';
@@ -141,7 +142,7 @@ export function PeekOverlay({ word, onClose }: { word: string; onClose: () => vo
       {shown && <div className="bco-spot bco-spot--reveal" aria-hidden="true" />}
       {!shown ? (
         <div className="bco-peek__front">
-          <h2 className="bco-reveal__title">CLUE GIVERS ONLY!</h2>
+          <HostSays compact line={<CallCluegivers />} />
           <p className="bco-reveal__sub">Guessers, look away.</p>
           <div className="bco-peek__buttons">
             <GameButton ref={firstButton} variant="gold" size="lg" icon={<EyeIcon />} onClick={() => setShown(true)}>
