@@ -26,7 +26,7 @@ export function FinaleScreen({ state, act }: { state: GameState; act: GameAction
     after(reduced ? 1200 : FINALE_PAUSE_MS, () => {
       setRevealed(true);
       soundRef.current?.play('fanfare');
-      after(400, () => soundRef.current?.play('applause'));
+      after(400, () => soundRef.current?.play('applauseCheer'));
     });
   }, [after, reduced]);
 

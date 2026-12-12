@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import './fonts';
 import './behindCurtainOne.css';
-import { BUZZER_URL, CHEER_URL, CORRECT_URL, MENU_MUSIC_URL } from './audio/music';
+import { APPLAUSE_CHEER_URL, APPLAUSE_URL, BUZZER_URL, CORRECT_URL, MENU_MUSIC_URL } from './audio/music';
 import { SoundEngine } from './audio/soundEngine';
 import { Curtains } from './components/ui';
 import { ConfirmDialog } from './components/chrome';
@@ -48,7 +48,8 @@ export function BehindCurtainOne({ onExit, initialState, handleHistory = true }:
     e.preloadMusic(MENU_MUSIC_URL);
     e.registerSample('buzzer', BUZZER_URL, 0.55);
     e.registerSample('correct', CORRECT_URL, 0.8);
-    e.registerSample('cheer', CHEER_URL, 0.9);
+    e.registerSample('applauseCheer', APPLAUSE_CHEER_URL, 0.9);
+    e.registerSample('applause', APPLAUSE_URL, 0.9);
     return () => e.dispose();
   }, []);
 
@@ -71,7 +72,7 @@ export function BehindCurtainOne({ onExit, initialState, handleHistory = true }:
       if (menuLeaving) return;
       engine?.unlock();
       engine?.playMusic(MENU_MUSIC_URL);
-      if (cheer) engine?.play('cheer');
+      if (cheer) engine?.play('applauseCheer');
       setMenuLeaving(true);
       go();
     },

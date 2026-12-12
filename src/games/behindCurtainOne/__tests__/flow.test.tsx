@@ -342,11 +342,44 @@ describe('audio', () => {
     const playSound = vi.spyOn(SoundEngine.prototype, 'play');
     const first = render(<BehindCurtainOne handleHistory={false} />);
     click(btn('RULES'));
-    expect(playSound).not.toHaveBeenCalledWith('cheer');
+    expect(playSound).not.toHaveBeenCalledWith('applauseCheer');
     first.unmount();
     render(<BehindCurtainOne handleHistory={false} />);
     click(btn('PLAY'));
-    expect(playSound).toHaveBeenCalledWith('cheer');
+    expect(playSound).toHaveBeenCalledWith('applauseCheer');
+  });
+
+  it('applause on a correct word only; applause + cheering for the winners', () => {
+    const playSound = vi.spyOn(SoundEngine.prototype, 'play');
+    goToGameplay();
+    playSound.mockClear();
+    for (let i = 0; i < 10; i++) {
+      click(btn('Incorrect guess'));
+      advance(500);
+    }
+    advance(3000);
+    expect(playSound).not.toHaveBeenCalledWith('applause');
+    expect(playSound).not.toHaveBeenCalledWith('applauseCheer');
+    click(btn(/Undo/));
+    advance(500);
+    click(btn(/Correct: award/));
+    advance(1000);
+    expect(playSound).toHaveBeenCalledWith('applause');
+    expect(playSound).not.toHaveBeenCalledWith('applauseCheer');
+  });
+
+  it('plays applause + cheering when the winners are revealed', () => {
+    const playSound = vi.spyOn(SoundEngine.prototype, 'play');
+    const s = createInitialState(['Velvet', 'Brass'], 15);
+    render(
+      <BehindCurtainOne
+        handleHistory={false}
+        initialState={{ ...s, phase: 'finale', matchId: 1, roundNumber: 2, scores: [19, 0], winner: 0 }}
+      />,
+    );
+    advance(3000);
+    expect(playSound).toHaveBeenCalledWith('applauseCheer');
+    expect(playSound).not.toHaveBeenCalledWith('applause');
   });
 
   it('does not start music when muted', () => {

@@ -11,5 +11,8 @@ export const BUZZER_URL = `${import.meta.env.BASE_URL}audio/buzzer.mp3`;
 /** Recorded "correct answer" cue, played when a round is won. */
 export const CORRECT_URL = `${import.meta.env.BASE_URL}audio/correct.mp3`;
 
-/** Applause + cheer when PLAY is chosen on the main menu (leading silence trimmed). */
-export const CHEER_URL = `${import.meta.env.BASE_URL}audio/cheer.mp3`;
+/** Applause + cheering: PLAY on the main menu, and the winners' reveal (leading silence trimmed). */
+export const APPLAUSE_CHEER_URL = `${import.meta.env.BASE_URL}audio/applause-cheer.mp3`;
+
+/** Applause when a team gets the word (first 6.5s, faded out). */
+export const APPLAUSE_URL = `${import.meta.env.BASE_URL}audio/applause.mp3`;

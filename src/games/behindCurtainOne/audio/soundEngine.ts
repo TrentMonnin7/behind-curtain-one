@@ -11,7 +11,7 @@ export type SoundName =
   | 'buzzer'
   | 'click'
   | 'applause'
-  | 'cheer'
+  | 'applauseCheer'
   | 'jingle'
   | 'fanfare'
   | 'lose'
@@ -499,8 +499,8 @@ const SOUNDS: Record<SoundName, Synth> = {
     src.connect(f).connect(g).connect(d);
     src.start(t);
   },
-  // Fallback for the recorded applause + cheer clip.
-  cheer: (e, ctx, d, t) => SOUNDS.applause(e, ctx, d, t),
+  // Fallback for the recorded applause + cheering clip.
+  applauseCheer: (e, ctx, d, t) => SOUNDS.applause(e, ctx, d, t),
   jingle: (_e, ctx, d, t) => {
     const mel = [C5, E5, G5, C6, G5, C6];
     mel.forEach((f, i) => tone(ctx, d, f, t + i * 0.13, i === mel.length - 1 ? 0.5 : 0.14, { type: 'square', gain: 0.05, lowpass: 3000 }));
