@@ -4,3 +4,6 @@
  * out when a match starts. If the file is missing the game stays silent.
  */
 export const MENU_MUSIC_URL = `${import.meta.env.BASE_URL}audio/menu-theme.mp3`;
+
+/** Recorded "wrong answer" buzzer, played on INCORRECT (leading silence trimmed). */
+export const BUZZER_URL = `${import.meta.env.BASE_URL}audio/buzzer.mp3`;

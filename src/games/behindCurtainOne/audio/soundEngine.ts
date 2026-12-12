@@ -34,6 +34,10 @@ export class SoundEngine {
   private muted: boolean;
   private listeners = new Set<(muted: boolean) => void>();
   private disposed = false;
+  /** Recorded clips that replace a synthesized effect once decoded. */
+  private sampleSpecs = new Map<SoundName, { url: string; gain: number }>();
+  private samples = new Map<SoundName, { buf: AudioBuffer; gain: number }>();
+  private samplesRequested = false;
   private musicUrl: string | null = null;
   private musicEl: HTMLAudioElement | null = null;
   private musicNode: MediaElementAudioSourceNode | null = null;
@@ -73,6 +77,36 @@ export class SoundEngine {
   unlock() {
     const ctx = this.getCtx();
     if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => undefined);
+    this.loadSamples();
+  }
+
+  /**
+   * Use a recorded clip for `name` instead of the synthesized version. Clips are
+   * fetched on the first tap; until then (or if loading fails) the synth plays.
+   */
+  registerSample(name: SoundName, url: string, gain = 1) {
+    this.sampleSpecs.set(name, { url, gain });
+    if (this.samplesRequested) {
+      this.samplesRequested = false;
+      this.loadSamples();
+    }
+  }
+
+  private loadSamples() {
+    if (this.samplesRequested || this.disposed || typeof fetch === 'undefined') return;
+    const ctx = this.getCtx();
+    if (!ctx) return;
+    this.samplesRequested = true;
+    this.sampleSpecs.forEach(({ url, gain }, name) => {
+      if (this.samples.has(name)) return;
+      fetch(url)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`sample ${r.status}`))))
+        .then((ab) => ctx.decodeAudioData(ab))
+        .then((buf) => {
+          this.samples.set(name, { buf, gain });
+        })
+        .catch(() => undefined);
+    });
   }
 
   play(name: SoundName) {
@@ -81,6 +115,16 @@ export class SoundEngine {
     if (!ctx || !this.master) return;
     if (ctx.state === 'suspended') ctx.resume().catch(() => undefined);
     try {
+      const sample = this.samples.get(name);
+      if (sample) {
+        const src = ctx.createBufferSource();
+        src.buffer = sample.buf;
+        const g = ctx.createGain();
+        g.gain.value = sample.gain;
+        src.connect(g).connect(this.master);
+        src.start();
+        return;
+      }
       const t = ctx.currentTime + 0.02;
       SOUNDS[name](this, ctx, this.master, t);
     } catch {

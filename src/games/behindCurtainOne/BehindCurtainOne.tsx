@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import './fonts';
 import './behindCurtainOne.css';
-import { MENU_MUSIC_URL } from './audio/music';
+import { BUZZER_URL, MENU_MUSIC_URL } from './audio/music';
 import { SoundEngine } from './audio/soundEngine';
 import { Curtains } from './components/ui';
 import { ConfirmDialog } from './components/chrome';
@@ -46,6 +46,7 @@ export function BehindCurtainOne({ onExit, initialState, handleHistory = true }:
     const e = new SoundEngine();
     setEngine(e);
     e.preloadMusic(MENU_MUSIC_URL);
+    e.registerSample('buzzer', BUZZER_URL, 0.55);
     return () => e.dispose();
   }, []);
 
