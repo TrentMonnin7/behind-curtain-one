@@ -33,7 +33,6 @@ export function FinaleScreen({ state, act }: { state: GameState; act: GameAction
   return (
     <div className={`bco-screen bco-screen--velvet bco-finale ${revealed ? 'is-revealed' : ''}`}>
       <div className="bco-arches" aria-hidden="true" />
-      <div className="bco-stagefloor" aria-hidden="true" />
       <Curtains state="open" frame />
       {revealed && !reduced && <Confetti count={48} gold />}
       <TopBar className="bco-topbar--overlay" center={<Logo compact />} />

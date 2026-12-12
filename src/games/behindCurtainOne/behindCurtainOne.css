@@ -670,21 +670,6 @@
 
 /* --- Stage floor & spotlights -------------------------------------------- */
 
-.bco-stagefloor {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 20%;
-  z-index: 0;
-  background:
-    linear-gradient(180deg, rgba(255, 240, 165, 0.55) 0, rgba(255, 240, 165, 0) 14%),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 3.2rem),
-    linear-gradient(180deg, var(--bco-mustard), var(--bco-brass) 35%, #6b3d22 100%);
-  border-top: 4px solid var(--bco-bulb);
-  box-shadow: 0 -8px 30px rgba(255, 220, 120, 0.35);
-}
-
 .bco-spot {
   position: absolute;
   pointer-events: none;
@@ -1978,10 +1963,6 @@
   background:
     repeating-radial-gradient(circle at 50% 112%, transparent 0 3.2rem, rgba(231, 174, 57, 0.55) 3.2rem 3.5rem, transparent 3.5rem 6.4rem),
     repeating-radial-gradient(circle at 50% 112%, #7a1e22 0 3.2rem, #68191d 3.2rem 6.4rem);
-}
-
-.bco-finale .bco-stagefloor {
-  height: 12%;
 }
 
 .bco-finale__main {

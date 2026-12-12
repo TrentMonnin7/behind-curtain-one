@@ -46,7 +46,6 @@ export function MenuScreen({ onPlay, onRules, onExit, leaving = false, onLeft }:
       <Curtains state={curtain} duration={timing.openMs} className="bco-menu__curtains" />
       <div className="bco-menu__fade">
         <div className="bco-spot bco-spot--center" aria-hidden="true" />
-        <div className="bco-stagefloor" aria-hidden="true" />
         <TopBar
           left={onExit && (
             <IconButton label="Back to all games" onClick={onExit}>
