@@ -1836,6 +1836,27 @@
   transition: opacity 0.5s, transform 0.5s;
 }
 
+/* After a correct word: the scoring team's board is twice the size of the other. */
+.bco-boards--lead0 { grid-template-columns: 2fr 1fr; }
+.bco-boards--lead1 { grid-template-columns: 1fr 2fr; }
+
+.bco-board.is-shrunk {
+  align-self: center;
+  gap: 0.2rem;
+  padding: 0.35rem 0.25rem 0.4rem;
+  border-radius: 0.7rem;
+  opacity: 0.9;
+}
+
+.bco-board.is-shrunk .bco-board__name {
+  min-height: 2.2em;
+  font-size: 0.68rem;
+}
+
+.bco-board.is-shrunk .bco-drum {
+  font-size: 1.3rem;
+}
+
 .bco-boards--result.is-waiting {
   opacity: 0;
   transform: translateY(1rem);
@@ -2055,17 +2076,17 @@
 
 .bco-finale__main {
   padding-inline: clamp(2.2rem, 10vw, 3rem);
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 
 .bco-banner {
   position: relative;
-  padding: 0.35rem 2rem;
+  padding: 0.25rem 1.7rem;
   background: linear-gradient(180deg, #f8d47e, var(--bco-mustard));
   color: var(--bco-chocolate);
   font-family: var(--bco-display);
   font-weight: 900;
-  font-size: clamp(1rem, 4.8vw, 1.25rem);
+  font-size: clamp(0.85rem, 4vw, 1.05rem);
   letter-spacing: 0.2em;
   clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
   filter: drop-shadow(0 3px 0 var(--bco-chocolate));
@@ -2074,7 +2095,7 @@
 .bco-finale__headline {
   font-family: var(--bco-display);
   font-weight: 900;
-  font-size: clamp(1.7rem, 8.4vw, 2.5rem);
+  font-size: clamp(1.3rem, 6.2vw, 1.9rem);
   line-height: 1;
   text-align: center;
   color: var(--bco-bulb);
@@ -2083,7 +2104,7 @@
 
 .bco-finale__reveal {
   width: 100%;
-  min-height: 9rem;
+  min-height: 6.5rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2101,7 +2122,7 @@
 .bco-finale__winner {
   width: 100%;
   display: grid;
-  grid-template-columns: 2.2rem 1fr 2.2rem;
+  grid-template-columns: 1.7rem 1fr 1.7rem;
   align-items: end;
   gap: 0.3rem;
   animation: bco-pop-big 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) both;
@@ -2115,28 +2136,28 @@
 }
 
 .bco-finale__trophy {
-  width: 5rem;
-  height: 5.4rem;
-  margin-bottom: -0.6rem;
+  width: 3.4rem;
+  height: 3.7rem;
+  margin-bottom: -0.45rem;
   position: relative;
   z-index: 2;
   filter: drop-shadow(0 0 14px rgba(255, 220, 120, 0.8));
 }
 
 .bco-finale__laurel {
-  width: 2.2rem;
-  height: 5.5rem;
+  width: 1.7rem;
+  height: 4.2rem;
 }
 
 .bco-winnermarquee {
   width: 100%;
-  padding: 1.2rem 1rem 1rem;
+  padding: 0.85rem 0.9rem 0.75rem;
 }
 
 .bco-winnername {
   font-family: var(--bco-display);
   font-weight: 900;
-  font-size: max(1.1rem, min(2.3rem, calc((100vw - 13rem) / (var(--len, 8) * 0.72))));
+  font-size: max(1.1rem, min(1.9rem, calc((100vw - 13rem) / (var(--len, 8) * 0.72))));
   line-height: 1.05;
   text-align: center;
   overflow-wrap: anywhere;
@@ -2148,7 +2169,31 @@
 }
 
 .bco-boards--finale {
-  max-width: 24rem;
+  max-width: 20rem;
+}
+
+.bco-boards--finale .bco-board {
+  gap: 0.25rem;
+  padding: 0.4rem 0.4rem 0.5rem;
+}
+
+.bco-boards--finale .bco-board__name {
+  min-height: 2.2em;
+  font-size: 0.85rem;
+}
+
+.bco-boards--finale .bco-board__badge {
+  font-size: 0.7rem;
+  padding: 0.1rem 0.55rem;
+}
+
+.bco-finale .bco-host--aside .bco-host__img {
+  height: 6rem;
+}
+
+.bco-finale .bco-host--aside .bco-host__bubble {
+  margin-top: 0.3rem !important;
+  font-size: 1rem;
 }
 
 .bco-finale__actions {
@@ -2156,7 +2201,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.45rem;
   animation: bco-fade-up 0.5s 0.3s ease-out both;
 }
 
@@ -2257,6 +2302,33 @@
   .bco-points__dial { width: 4.8rem; }
   .bco-points__num { font-size: 2.5rem; }
   .bco-wordmarquee { min-height: 5.5rem; }
+}
+
+/* Finale: keep PLAY AGAIN and MAIN MENU on screen without scrolling. */
+@media (max-height: 760px) {
+  .bco-finale__main { gap: 0.4rem; }
+  .bco-finale__headline { font-size: clamp(1.15rem, 5.4vw, 1.6rem); }
+  .bco-finale__reveal { min-height: 5.5rem; }
+  .bco-finale__trophy { width: 2.8rem; height: 3rem; }
+  .bco-finale__laurel { height: 3.5rem; }
+  .bco-winnermarquee { padding: 0.7rem 0.8rem 0.6rem; }
+  .bco-boards--finale .bco-drum { font-size: 1.5rem; }
+  .bco-boards--finale .bco-board__name { min-height: 0; }
+  .bco-finale .bco-host--aside .bco-host__img { height: 5rem; }
+}
+
+@media (max-height: 620px) {
+  .bco-finale__main { gap: 0.3rem; }
+  .bco-banner { font-size: 0.75rem; padding-block: 0.15rem; }
+  .bco-finale__reveal { min-height: 4.6rem; }
+  .bco-finale__trophy { width: 2.2rem; height: 2.4rem; }
+  .bco-finale__laurel { height: 2.8rem; }
+  .bco-winnermarquee { padding: 0.55rem 0.7rem 0.5rem; }
+  .bco-winnername { font-size: max(1rem, min(1.5rem, calc((100vw - 13rem) / (var(--len, 8) * 0.72)))); }
+  .bco-boards--finale .bco-drum { font-size: 1.25rem; }
+  .bco-boards--finale .bco-board { gap: 0.15rem; padding: 0.3rem; }
+  .bco-finale .bco-host--aside .bco-host__img { height: 4rem; }
+  .bco-finale .bco-host--aside .bco-host__bubble { padding: 0.45rem 0.7rem; font-size: 0.9rem; }
 }
 
 /* --- Reduced motion: snap everything, no chasing or flashing --------------- */

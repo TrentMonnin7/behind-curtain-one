@@ -14,12 +14,14 @@ interface ScoreboardProps {
   onDrumDone?: () => void;
   size?: 'lg' | 'md' | 'sm';
   badge?: string;
+  /** Half size: the team that didn't score this round. */
+  shrunk?: boolean;
 }
 
-export function Scoreboard({ team, name, score, status = null, highlight = false, dim = false, animateFrom, play, onDrumDone, size = 'md', badge }: ScoreboardProps) {
+export function Scoreboard({ team, name, score, status = null, highlight = false, dim = false, animateFrom, play, onDrumDone, size = 'md', badge, shrunk = false }: ScoreboardProps) {
   return (
     <section
-      className={`bco-board bco-board--t${team} ${status === 'onAir' ? 'is-on-air' : ''} ${highlight ? 'is-highlight' : ''} ${dim ? 'is-dim' : ''}`}
+      className={`bco-board bco-board--t${team} ${status === 'onAir' ? 'is-on-air' : ''} ${highlight ? 'is-highlight' : ''} ${dim ? 'is-dim' : ''} ${shrunk ? 'is-shrunk' : ''}`}
       aria-label={`${name} scoreboard`}
     >
       <h3 className="bco-board__name">{name}</h3>

@@ -50,7 +50,9 @@ export function RoundResultScreen({ state, act, onMenu }: Props) {
   const continueLabel = state.winner !== null ? 'ON TO THE GRAND FINALE!' : 'CONTINUE';
 
   const boards = (
-    <div className={`bco-boards bco-boards--result ${stage === 'celebrate' && success ? 'is-waiting' : ''}`}>
+    <div
+      className={`bco-boards bco-boards--result ${winningTeam !== null ? `bco-boards--lead${winningTeam}` : ''} ${stage === 'celebrate' && success ? 'is-waiting' : ''}`}
+    >
       {([0, 1] as const).map((t) => (
         <Scoreboard
           key={t}
@@ -61,6 +63,7 @@ export function RoundResultScreen({ state, act, onMenu }: Props) {
           play={winningTeam === t && stage !== 'celebrate'}
           onDrumDone={winningTeam === t ? onDrumDone : undefined}
           highlight={winningTeam === t}
+          shrunk={winningTeam !== null && winningTeam !== t}
           size="md"
         />
       ))}

@@ -76,14 +76,14 @@ export function FinaleScreen({ state, act }: { state: GameState; act: GameAction
               score={state.scores[t]}
               highlight={revealed && t === winner}
               badge={revealed && t === winner ? 'WINNER' : undefined}
-              size="md"
+              size="sm"
             />
           ))}
         </div>
         {revealed && (
           <div className="bco-finale__actions">
-            <GameButton variant="orange" size="xl" onClick={act.playAgain}>PLAY AGAIN</GameButton>
-            <GameButton variant="cream" size="lg" onClick={act.openMenu}>MAIN MENU</GameButton>
+            <GameButton variant="orange" size="lg" onClick={act.playAgain}>PLAY AGAIN</GameButton>
+            <GameButton variant="cream" size="md" onClick={act.openMenu}>MAIN MENU</GameButton>
           </div>
         )}
       </main>
