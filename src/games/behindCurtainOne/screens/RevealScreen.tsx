@@ -9,8 +9,8 @@ export const ANNOUNCER_REVEAL_LINE = "Let's see what's behind curtain number one
 
 /** Full sequence for round one (~5s) and short sequence for later rounds (~1.5s). */
 export const REVEAL_TIMING = {
-  full: { drumroll: 1700, open: 2750, curtainMs: 1800, sting: 4300, done: 5000 },
-  short: { open: 450, curtainMs: 800, chime: 1250, done: 1500 },
+  full: { drumroll: 1700, open: 2750, curtainMs: 1800, done: 5000 },
+  short: { open: 450, curtainMs: 800, done: 1500 },
   closeMs: 650,
 } as const;
 
@@ -71,7 +71,6 @@ export function RevealScreen({ state, act, onMenu }: Props) {
     if (first) {
       const t = REVEAL_TIMING.full;
       setAnim('title');
-      s?.play('chime');
       after(t.drumroll, () => {
         setAnim('drumroll');
         soundRef.current?.play('drumroll');
@@ -80,7 +79,6 @@ export function RevealScreen({ state, act, onMenu }: Props) {
         setAnim('opening');
         soundRef.current?.play('swish');
       });
-      after(t.sting, () => soundRef.current?.play('brassSting'));
       after(t.done, () => act.revealDone(matchId, roundNumber));
     } else {
       const t = REVEAL_TIMING.short;
@@ -90,7 +88,6 @@ export function RevealScreen({ state, act, onMenu }: Props) {
         setAnim('opening');
         soundRef.current?.play('swish');
       });
-      after(t.chime, () => soundRef.current?.play('shortChime'));
       after(t.done, () => act.revealDone(matchId, roundNumber));
     }
     return clear;

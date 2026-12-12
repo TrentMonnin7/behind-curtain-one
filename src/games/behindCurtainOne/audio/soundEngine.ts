@@ -4,8 +4,6 @@
  * audio is unavailable; the game is fully playable without sound.
  */
 export type SoundName =
-  | 'chime'
-  | 'shortChime'
   | 'drumroll'
   | 'shortDrumroll'
   | 'swish'
@@ -26,7 +24,7 @@ type Ctx = AudioContext;
 const NOTE = (semitonesFromA4: number) => 440 * Math.pow(2, semitonesFromA4 / 12);
 // Handy pitches
 const C4 = NOTE(-9), E4 = NOTE(-5), G4 = NOTE(-2), C5 = NOTE(3), E5 = NOTE(7), G5 = NOTE(10),
-  C6 = NOTE(15), E6 = NOTE(19), G6 = NOTE(22), F4 = NOTE(-4), D5 = NOTE(5), B4 = NOTE(2);
+  C6 = NOTE(15), G6 = NOTE(22), F4 = NOTE(-4), D5 = NOTE(5), B4 = NOTE(2);
 
 export class SoundEngine {
   private ctx: Ctx | null = null;
@@ -386,15 +384,6 @@ function drumroll(eng: SoundEngine, ctx: Ctx, dest: AudioNode, t: number, dur: n
 type Synth = (eng: SoundEngine, ctx: Ctx, dest: AudioNode, t: number) => void;
 
 const SOUNDS: Record<SoundName, Synth> = {
-  chime: (_e, ctx, d, t) => {
-    [C6, E6, G6].forEach((f, i) => {
-      tone(ctx, d, f, t + i * 0.14, 1.3, { gain: 0.12, release: 1.1 });
-      tone(ctx, d, f * 2, t + i * 0.14, 0.6, { gain: 0.03, release: 0.5 });
-    });
-  },
-  shortChime: (_e, ctx, d, t) => {
-    [G5, C6].forEach((f, i) => tone(ctx, d, f, t + i * 0.1, 0.7, { gain: 0.12, release: 0.6 }));
-  },
   drumroll: (e, ctx, d, t) => drumroll(e, ctx, d, t, 1.0),
   shortDrumroll: (e, ctx, d, t) => drumroll(e, ctx, d, t, 0.45),
   swish: (e, ctx, d, t) => {
