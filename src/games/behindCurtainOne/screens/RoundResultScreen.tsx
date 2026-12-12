@@ -16,6 +16,9 @@ interface Props {
 
 type Stage = 'celebrate' | 'scores' | 'done';
 
+/** Once the winning score has tallied, the show moves on to the finale by itself. */
+export const AUTO_FINALE_MS = 1800;
+
 export function RoundResultScreen({ state, act, onMenu }: Props) {
   const result = state.roundResult;
   const reduced = useReducedMotion();
@@ -44,10 +47,17 @@ export function RoundResultScreen({ state, act, onMenu }: Props) {
 
   const onDrumDone = useCallback(() => setStage('done'), []);
 
+  // A match winner: no button, straight on to the grand finale (Undo still works until then).
+  const toFinaleNow = state.winner !== null && stage === 'done';
+  const { continueOn } = act;
+  useEffect(() => {
+    if (toFinaleNow) after(AUTO_FINALE_MS, continueOn);
+  }, [toFinaleNow, after, continueOn]);
+
   if (!result) return null;
   const { word, winningTeam, awardedPoints, oldScores, newScores } = result;
   const ready = stage === 'done';
-  const continueLabel = state.winner !== null ? 'ON TO THE GRAND FINALE!' : 'CONTINUE';
+  const toFinale = state.winner !== null;
 
   const boards = (
     <div
@@ -72,9 +82,9 @@ export function RoundResultScreen({ state, act, onMenu }: Props) {
 
   const footer = (
     <div className="bco-result__actions">
-      {ready && (
+      {ready && !toFinale && (
         <GameButton variant="gold" size="xl" onClick={act.continueOn}>
-          {continueLabel}
+          CONTINUE
         </GameButton>
       )}
       <button type="button" className="bco-linkbtn bco-linkbtn--light" onClick={act.undo}>

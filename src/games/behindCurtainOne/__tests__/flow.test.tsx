@@ -7,6 +7,7 @@ import { createInitialState, type GameState } from '../state/gameState';
 import { WORD_BANK } from '../state/words';
 import { REVEAL_TIMING } from '../screens/RevealScreen';
 import { MENU_EXIT_TIMING } from '../screens/MenuScreen';
+import { AUTO_FINALE_MS } from '../screens/RoundResultScreen';
 
 const FIRST_WORD = WORD_BANK[0];
 
@@ -270,11 +271,22 @@ describe('finale', () => {
     };
   }
 
+  it('Undo before the automatic move cancels the trip to the finale', () => {
+    render(<BehindCurtainOne handleHistory={false} initialState={winningState()} />);
+    advance(5100);
+    click(btn(/Undo/));
+    advance(AUTO_FINALE_MS + 2000);
+    expect(screen.queryByText('GRAND FINALE')).toBeNull();
+    expect(screen.getByText('POINTS AVAILABLE')).toBeInTheDocument();
+  });
+
   it('skips change of cast, reveals the actual winner and exact scores, and Play Again keeps setup', () => {
     render(<BehindCurtainOne handleHistory={false} initialState={winningState()} />);
     advance(2100);
     advance(3000);
-    click(btn('ON TO THE GRAND FINALE!'));
+    // No button: once the score has tallied, the show moves on by itself.
+    expect(screen.queryByRole('button', { name: /CONTINUE|FINALE/ })).toBeNull();
+    advance(AUTO_FINALE_MS + 100);
     expect(screen.queryByText('CHANGE OF CAST!')).toBeNull();
     expect(screen.getByText('GRAND FINALE')).toBeInTheDocument();
     expect(screen.getByText('AND THE WINNERS ARE…')).toBeInTheDocument();
