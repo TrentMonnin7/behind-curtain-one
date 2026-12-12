@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { TopBar } from '../components/chrome';
+import { HostSays } from '../components/Host';
 import { Curtains, GameButton, IconButton, Marquee, MenuIcon, type CurtainState } from '../components/ui';
 import { useReducedMotion, useSound, useTimers } from '../hooks/hooks';
 import type { GameActions } from '../hooks/useGame';
@@ -184,13 +185,9 @@ export function RevealScreen({ state, act, onMenu }: Props) {
               </button>
             </>
           )}
-          {phase === 'revealAnimating' && anim === 'title' && (
-            <div className="bco-titlecard" role="status">
-              <span className="bco-titlecard__text">{ANNOUNCER_REVEAL_LINE}</span>
-            </div>
-          )}
-          {phase === 'revealAnimating' && anim === 'drumroll' && (
-            <p className="bco-drumroll" role="status">Drumroll, please…</p>
+          {/* Round one: the host delivers his line and stays on through the drum roll. */}
+          {phase === 'revealAnimating' && first && (anim === 'title' || anim === 'drumroll') && (
+            <HostSays line={ANNOUNCER_REVEAL_LINE} />
           )}
         </div>
       )}

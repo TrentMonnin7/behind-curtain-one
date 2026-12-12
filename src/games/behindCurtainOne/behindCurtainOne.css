@@ -1198,44 +1198,91 @@
   100% { transform: scale(1.18); opacity: 0; }
 }
 
-.bco-titlecard {
-  max-width: 20rem;
-  padding: 1.2rem 1.3rem;
-  border-radius: 1rem;
-  border: 4px solid var(--bco-mustard);
-  background: radial-gradient(ellipse at 50% 30%, #6e4029, var(--bco-chocolate) 70%);
-  box-shadow: 0 0 0 3px var(--bco-chocolate), 0 0 0 7px var(--bco-brass), 0 16px 30px rgba(0, 0, 0, 0.5);
-  transform: rotate(-3deg);
-  animation: bco-titlecard 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+.bco-host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 22rem;
 }
 
-.bco-titlecard__text {
+.bco-host__bubble {
+  position: relative;
+  z-index: 2;
+  max-width: 19rem;
+  margin: 0 0 1.1rem !important;
+  padding: 0.85rem 1.1rem;
+  border-radius: 1.4rem;
+  border: 3px solid var(--bco-chocolate);
+  background: var(--bco-cream-light);
+  color: var(--bco-chocolate);
   font-family: var(--bco-display);
   font-weight: 900;
-  font-size: clamp(1.4rem, 6.6vw, 1.8rem);
-  line-height: 1.12;
-  color: var(--bco-bulb);
-  text-shadow: 0 2px 0 var(--bco-brass);
+  font-size: clamp(1.2rem, 5.6vw, 1.5rem);
+  line-height: 1.15;
+  text-align: center;
+  box-shadow: 0 0 0 4px var(--bco-mustard), 0 0 0 6px var(--bco-chocolate), 0 12px 22px rgba(0, 0, 0, 0.45);
+  animation: bco-bubble 0.45s 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  transform-origin: 40% 120%;
 }
 
-@keyframes bco-titlecard {
-  from { transform: rotate(-12deg) scale(0.3); opacity: 0; }
-  to { transform: rotate(-3deg) scale(1); opacity: 1; }
+/* Tail pointing down toward the host's mouth. */
+.bco-host__bubble::before,
+.bco-host__bubble::after {
+  content: '';
+  position: absolute;
+  left: 40%;
+  border-style: solid;
+  border-color: transparent;
 }
 
-.bco-drumroll {
-  font-family: var(--bco-display);
-  font-weight: 900;
-  font-style: italic;
-  font-size: clamp(1.5rem, 7vw, 2rem);
-  color: var(--bco-bulb);
-  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.5);
-  animation: bco-rumble 0.12s linear infinite;
+.bco-host__bubble::before {
+  bottom: -1.5rem;
+  border-width: 1.5rem 0.9rem 0 0.4rem;
+  border-top-color: var(--bco-chocolate);
 }
 
-@keyframes bco-rumble {
-  0%, 100% { transform: translateX(0); }
-  50% { transform: translateX(2px); }
+.bco-host__bubble::after {
+  bottom: -1.02rem;
+  margin-left: 4px;
+  border-width: 1.1rem 0.6rem 0 0.25rem;
+  border-top-color: var(--bco-cream-light);
+}
+
+.bco-host--no-image .bco-host__bubble::before,
+.bco-host--no-image .bco-host__bubble::after {
+  display: none;
+}
+
+.bco-host__frame {
+  width: min(64vw, 15rem);
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 50% 50% 0.9rem 0.9rem / 34% 34% 0.9rem 0.9rem;
+  border: 5px solid var(--bco-mustard);
+  background: var(--bco-orange);
+  box-shadow: 0 0 0 3px var(--bco-chocolate), 0 0 0 7px var(--bco-brass), 0 0 0 9px var(--bco-chocolate), 0 0 34px rgba(255, 220, 120, 0.55), 0 16px 30px rgba(0, 0, 0, 0.5);
+  animation: bco-host-in 0.55s cubic-bezier(0.25, 1.3, 0.5, 1) both;
+}
+
+.bco-host__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 4%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@keyframes bco-host-in {
+  from { transform: translateY(40%); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes bco-bubble {
+  from { transform: scale(0.3) rotate(-6deg); opacity: 0; }
+  to { transform: none; opacity: 1; }
 }
 
 /* --- Gameplay ------------------------------------------------------------ */
