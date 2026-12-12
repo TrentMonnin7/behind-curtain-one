@@ -16,3 +16,7 @@ export const APPLAUSE_CHEER_URL = `${import.meta.env.BASE_URL}audio/applause-che
 
 /** Applause when a team gets the word (first 6.5s, faded out). */
 export const APPLAUSE_URL = `${import.meta.env.BASE_URL}audio/applause.mp3`;
+
+/** Drum roll for the secret-word intro; its closing hit lands at REVEAL_DRUM_HIT_S. */
+export const REVEAL_DRUMROLL_URL = `${import.meta.env.BASE_URL}audio/drumroll.mp3`;
+export const REVEAL_DRUM_HIT_S = 2.1;

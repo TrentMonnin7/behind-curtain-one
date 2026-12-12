@@ -382,6 +382,29 @@ describe('audio', () => {
     expect(playSound).not.toHaveBeenCalledWith('applause');
   });
 
+  it('plays the word-intro drum roll: full in round 1, from partway in later rounds', () => {
+    const playSound = vi.spyOn(SoundEngine.prototype, 'play');
+    render(<BehindCurtainOne handleHistory={false} />);
+    click(btn('PLAY'));
+    click(btn(/LET.S PLAY/));
+    click(btn(/TAP HERE/));
+    advance(REVEAL_TIMING.full.drumroll - 100);
+    expect(playSound).not.toHaveBeenCalledWith('revealDrumroll', expect.anything());
+    expect(playSound).not.toHaveBeenCalledWith('revealDrumroll');
+    advance(200);
+    expect(playSound).toHaveBeenCalledWith('revealDrumroll');
+    advance(REVEAL_TIMING.full.done);
+    click(btn(/WE.RE READY/));
+    advance(REVEAL_TIMING.closeMs + 200);
+    click(btn(/Correct: award/));
+    advance(6000);
+    click(btn('CONTINUE'));
+    click(btn('NEXT ROUND'));
+    playSound.mockClear();
+    click(btn(/TAP HERE/));
+    expect(playSound).toHaveBeenCalledWith('revealDrumroll', { offset: REVEAL_TIMING.short.rollOffsetS });
+  });
+
   it('does not start music when muted', () => {
     localStorage.setItem('bco:muted', '1');
     const play = vi.spyOn(HTMLMediaElement.prototype, 'play');

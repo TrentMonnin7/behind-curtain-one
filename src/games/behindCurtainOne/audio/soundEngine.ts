@@ -5,7 +5,7 @@
  */
 export type SoundName =
   | 'drumroll'
-  | 'shortDrumroll'
+  | 'revealDrumroll'
   | 'swish'
   | 'correct'
   | 'buzzer'
@@ -124,13 +124,17 @@ export class SoundEngine {
     this.sampleLoads.set(name, load);
   }
 
-  play(name: SoundName) {
+  /**
+   * Play an effect. `offset` (seconds) starts a recorded clip partway through,
+   * and shortens the synthesized fallback by the same amount where it applies.
+   */
+  play(name: SoundName, opts: { offset?: number } = {}) {
     if (this.muted || this.disposed) return;
     const ctx = this.getCtx();
     if (!ctx || !this.master) return;
     if (ctx.state === 'suspended') ctx.resume().catch(() => undefined);
     if (this.samples.has(name)) {
-      this.playSample(name);
+      this.playSample(name, opts.offset);
       return;
     }
     const pending = this.sampleLoads.get(name);
@@ -139,15 +143,15 @@ export class SoundEngine {
       const asked = Date.now();
       pending.then(() => {
         if (this.muted || this.disposed || Date.now() - asked > 1500) return;
-        if (this.samples.has(name)) this.playSample(name);
-        else this.playSynth(name);
+        if (this.samples.has(name)) this.playSample(name, opts.offset);
+        else this.playSynth(name, opts.offset);
       });
       return;
     }
-    this.playSynth(name);
+    this.playSynth(name, opts.offset);
   }
 
-  private playSample(name: SoundName) {
+  private playSample(name: SoundName, offset = 0) {
     const sample = this.samples.get(name);
     if (!this.ctx || !this.master || !sample) return;
     try {
@@ -156,15 +160,19 @@ export class SoundEngine {
       const g = this.ctx.createGain();
       g.gain.value = sample.gain;
       src.connect(g).connect(this.master);
-      src.start();
+      src.start(0, Math.min(Math.max(0, offset), sample.buf.duration));
     } catch {
       /* ignore */
     }
   }
 
-  private playSynth(name: SoundName) {
+  private playSynth(name: SoundName, offset = 0) {
     if (!this.ctx || !this.master) return;
     try {
+      if (name === 'revealDrumroll' && offset > 0) {
+        drumroll(this, this.ctx, this.master, this.ctx.currentTime + 0.02, Math.max(0.3, 2.1 - offset));
+        return;
+      }
       SOUNDS[name](this, this.ctx, this.master, this.ctx.currentTime + 0.02);
     } catch {
       /* ignore synthesis failures */
@@ -468,7 +476,8 @@ type Synth = (eng: SoundEngine, ctx: Ctx, dest: AudioNode, t: number) => void;
 
 const SOUNDS: Record<SoundName, Synth> = {
   drumroll: (e, ctx, d, t) => drumroll(e, ctx, d, t, 1.0),
-  shortDrumroll: (e, ctx, d, t) => drumroll(e, ctx, d, t, 0.45),
+  // Fallback for the recorded word-intro drum roll: a roll ending on a hit at ~2.1s.
+  revealDrumroll: (e, ctx, d, t) => drumroll(e, ctx, d, t, 2.1),
   swish: (e, ctx, d, t) => {
     noiseBurst(e, ctx, d, t, 0.9, { gain: 0.25, freq: 350, sweepTo: 2600, q: 0.6 });
   },

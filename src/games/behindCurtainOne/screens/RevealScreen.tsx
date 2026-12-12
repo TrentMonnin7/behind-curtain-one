@@ -4,13 +4,24 @@ import { Curtains, GameButton, IconButton, Marquee, MenuIcon, type CurtainState 
 import { useReducedMotion, useSound, useTimers } from '../hooks/hooks';
 import type { GameActions } from '../hooks/useGame';
 import type { GameState } from '../state/gameState';
+import { REVEAL_DRUM_HIT_S } from '../audio/music';
 
 export const ANNOUNCER_REVEAL_LINE = "Let's see what's behind curtain number one!";
 
-/** Full sequence for round one (~5s) and short sequence for later rounds (~1.5s). */
+/**
+ * Round one: title card, then the full drum roll; the curtains part on its
+ * closing hit (~5.4s total). Later rounds start the roll partway through, so
+ * the hit and the opening come ~1.1s after the tap (~1.9s total).
+ */
+const SHORT_ROLL_OFFSET_S = 1.0;
 export const REVEAL_TIMING = {
-  full: { drumroll: 1700, open: 2750, curtainMs: 1800, done: 5000 },
-  short: { open: 450, curtainMs: 800, done: 1500 },
+  full: { drumroll: 1600, open: 1600 + REVEAL_DRUM_HIT_S * 1000, curtainMs: 1600, done: 1600 + REVEAL_DRUM_HIT_S * 1000 + 1700 },
+  short: {
+    rollOffsetS: SHORT_ROLL_OFFSET_S,
+    open: Math.round((REVEAL_DRUM_HIT_S - SHORT_ROLL_OFFSET_S) * 1000),
+    curtainMs: 800,
+    done: Math.round((REVEAL_DRUM_HIT_S - SHORT_ROLL_OFFSET_S) * 1000) + 800,
+  },
   closeMs: 650,
 } as const;
 
@@ -73,7 +84,7 @@ export function RevealScreen({ state, act, onMenu }: Props) {
       setAnim('title');
       after(t.drumroll, () => {
         setAnim('drumroll');
-        soundRef.current?.play('drumroll');
+        soundRef.current?.play('revealDrumroll');
       });
       after(t.open, () => {
         setAnim('opening');
@@ -83,7 +94,7 @@ export function RevealScreen({ state, act, onMenu }: Props) {
     } else {
       const t = REVEAL_TIMING.short;
       setAnim('drumroll');
-      s?.play('shortDrumroll');
+      s?.play('revealDrumroll', { offset: t.rollOffsetS });
       after(t.open, () => {
         setAnim('opening');
         soundRef.current?.play('swish');
