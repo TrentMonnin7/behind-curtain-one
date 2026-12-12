@@ -1,10 +1,10 @@
 import { useState } from 'react';
 
-/** The show's host artwork. Drop the image at public/images/host.png. */
-export const HOST_IMAGE_URL = `${import.meta.env.BASE_URL}images/host.png`;
+/** The show's host artwork: a transparent cutout that stands on the curtains. */
+export const HOST_IMAGE_URL = `${import.meta.env.BASE_URL}images/host.webp`;
 
 /**
- * The host, framed in a brass arch, with a speech bubble for his line.
+ * The host, standing in front of the curtains, with a speech bubble for his line.
  * If the artwork is missing, the speech bubble is shown on its own.
  */
 export function HostSays({ line }: { line: string }) {
@@ -13,15 +13,13 @@ export function HostSays({ line }: { line: string }) {
     <div className={`bco-host ${imageOk ? '' : 'bco-host--no-image'}`} role="status">
       <p className="bco-host__bubble">{line}</p>
       {imageOk && (
-        <div className="bco-host__frame">
-          <img
-            className="bco-host__img"
-            src={HOST_IMAGE_URL}
-            alt="The host, holding a microphone"
-            draggable={false}
-            onError={() => setImageOk(false)}
-          />
-        </div>
+        <img
+          className="bco-host__img"
+          src={HOST_IMAGE_URL}
+          alt="The host, holding a microphone"
+          draggable={false}
+          onError={() => setImageOk(false)}
+        />
       )}
     </div>
   );
