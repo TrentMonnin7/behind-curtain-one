@@ -1881,9 +1881,6 @@
   animation: bco-pop-big 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both;
 }
 
-.bco-result__headline--wrap {
-  margin-bottom: 0.2rem;
-}
 
 .bco-result__nopoints {
   font-family: var(--bco-display);

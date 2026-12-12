@@ -121,7 +121,6 @@ export function RoundResultScreen({ state, act, onMenu }: Props) {
       {topbar}
       <main className="bco-scroll bco-result__main">
         <div className="bco-wrapcard">
-          <h2 className="bco-result__headline bco-result__headline--wrap">THAT’S A WRAP!</h2>
           <p className="bco-reveal__kicker">THE WORD WAS</p>
           <Marquee variant="cream" className="bco-wordmarquee bco-wordmarquee--sm" spacing={18} chase={false}>
             <SecretWord word={word} />

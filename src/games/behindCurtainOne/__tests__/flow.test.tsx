@@ -225,13 +225,13 @@ describe('gameplay', () => {
     expect(within(screen.getByRole('region', { name: 'Brass scoreboard' })).getByText('ON THE AIR')).toBeInTheDocument();
   });
 
-  it('ten misses shows THAT’S A WRAP with the word and no points', () => {
+  it('ten misses shows the word and no points', () => {
     goToGameplay();
     for (let i = 0; i < 10; i++) {
       click(btn('Incorrect guess'));
       advance(500);
     }
-    expect(screen.getByText('THAT’S A WRAP!')).toBeInTheDocument();
+    expect(screen.queryByText('THAT’S A WRAP!')).toBeNull();
     expect(screen.getByText('THE WORD WAS')).toBeInTheDocument();
     expect(screen.getByText(FIRST_WORD)).toBeInTheDocument();
     expect(screen.getByText('NO POINTS AWARDED')).toBeInTheDocument();
