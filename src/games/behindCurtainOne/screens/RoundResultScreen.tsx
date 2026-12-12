@@ -31,8 +31,7 @@ export function RoundResultScreen({ state, act, onMenu }: Props) {
     const s = soundRef.current;
     if (success) {
       s?.play('correct');
-      after(250, () => soundRef.current?.play('brassSting'));
-      after(500, () => soundRef.current?.play('applause'));
+      after(700, () => soundRef.current?.play('applause'));
       after(reduced ? 700 : 2000, () => setStage('scores'));
     } else {
       s?.play('lose');

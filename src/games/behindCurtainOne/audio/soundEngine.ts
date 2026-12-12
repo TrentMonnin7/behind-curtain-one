@@ -7,7 +7,6 @@ export type SoundName =
   | 'drumroll'
   | 'shortDrumroll'
   | 'swish'
-  | 'brassSting'
   | 'correct'
   | 'buzzer'
   | 'click'
@@ -432,10 +431,6 @@ const SOUNDS: Record<SoundName, Synth> = {
   shortDrumroll: (e, ctx, d, t) => drumroll(e, ctx, d, t, 0.45),
   swish: (e, ctx, d, t) => {
     noiseBurst(e, ctx, d, t, 0.9, { gain: 0.25, freq: 350, sweepTo: 2600, q: 0.6 });
-  },
-  brassSting: (_e, ctx, d, t) => {
-    brassChord(ctx, d, [C4, E4, G4], t, 0.12);
-    brassChord(ctx, d, [C5, E5, G5, C4], t + 0.16, 0.85);
   },
   correct: (_e, ctx, d, t) => {
     tone(ctx, d, C6, t, 0.35, { gain: 0.16, type: 'triangle' });
