@@ -72,7 +72,6 @@ export function RevealScreen({ state, act, onMenu }: Props) {
       const t = REVEAL_TIMING.full;
       setAnim('title');
       s?.play('chime');
-      s?.speak(ANNOUNCER_REVEAL_LINE);
       after(t.drumroll, () => {
         setAnim('drumroll');
         soundRef.current?.play('drumroll');

@@ -1,6 +1,5 @@
 /**
- * Locally synthesized game-show sound effects (Web Audio API) and an optional
- * speech-synthesis announcer. Every effect is original and generated at runtime,
+ * Locally synthesized game-show sound effects (Web Audio API). Every effect is original and generated at runtime,
  * so there are no external or licensed assets. All methods fail silently when
  * audio is unavailable; the game is fully playable without sound.
  */
@@ -86,30 +85,8 @@ export class SoundEngine {
     }
   }
 
-  /** Announcer line via device speech synthesis; silently skipped if unsupported. */
-  speak(text: string) {
-    if (this.muted || this.disposed) return;
-    try {
-      const synth = window.speechSynthesis;
-      if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return;
-      synth.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.rate = 1.05;
-      u.pitch = 0.95;
-      u.volume = 0.9;
-      synth.speak(u);
-    } catch {
-      /* ignore */
-    }
-  }
-
-  /** Stop every scheduled sound and any speech in progress. */
+  /** Stop every scheduled sound. */
   stopAll() {
-    try {
-      window.speechSynthesis?.cancel();
-    } catch {
-      /* ignore */
-    }
     if (this.ctx && this.master) {
       try {
         const old = this.master;

@@ -2,15 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Logo, Silhouette, SwapArrows } from '../components/art';
 import { TopBar } from '../components/chrome';
 import { Curtains, GameButton, IconButton, Marquee, MenuIcon, Starburst } from '../components/ui';
-import { useSound, useTimers } from '../hooks/hooks';
+import { useSound } from '../hooks/hooks';
 import type { GameActions } from '../hooks/useGame';
 import { startingTeamForRound, type GameState } from '../state/gameState';
 
-export const ANNOUNCER_CAST_LINE = 'Time to switch it up, contestants!';
-
 export function ChangeCastScreen({ state, act, onMenu }: { state: GameState; act: GameActions; onMenu: () => void }) {
   const sound = useSound();
-  const { after } = useTimers();
   const [pressed, setPressed] = useState(false);
   const soundRef = useRef(sound);
   useEffect(() => {
@@ -19,8 +16,7 @@ export function ChangeCastScreen({ state, act, onMenu }: { state: GameState; act
 
   useEffect(() => {
     soundRef.current?.play('jingle');
-    after(900, () => soundRef.current?.speak(ANNOUNCER_CAST_LINE));
-  }, [after]);
+  }, []);
 
   const next = state.roundNumber + 1;
   return (

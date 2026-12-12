@@ -23,14 +23,12 @@ export function FinaleScreen({ state, act }: { state: GameState; act: GameAction
 
   useEffect(() => {
     soundRef.current?.play('drumroll');
-    soundRef.current?.speak('And the winners are…');
     after(reduced ? 1200 : FINALE_PAUSE_MS, () => {
       setRevealed(true);
       soundRef.current?.play('fanfare');
       after(400, () => soundRef.current?.play('applause'));
-      after(1600, () => soundRef.current?.speak(`${winnerName}!`));
     });
-  }, [after, reduced, winnerName]);
+  }, [after, reduced]);
 
   return (
     <div className={`bco-screen bco-screen--velvet bco-finale ${revealed ? 'is-revealed' : ''}`}>

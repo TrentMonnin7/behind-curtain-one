@@ -25,7 +25,7 @@ src/
     state/gameState.ts             single authoritative reducer (phases, scoring, undo)
     state/words.ts                 curated local word bank + no-repeat picker
     state/drum.ts                  deterministic mechanical-drum frame math
-    audio/soundEngine.ts           Web Audio synthesized SFX + speech-synthesis announcer
+    audio/soundEngine.ts           Web Audio synthesized sound effects
     components/                    marquee/bulbs, curtains, push buttons, score drums, art
     screens/                       Menu, Rules, Setup, Reveal, Gameplay (+ private peek),
                                    Round Result, Change of Cast, Finale
@@ -43,6 +43,6 @@ src/
 
 ## Notes
 
-* **Audio**: all effects are synthesized at runtime with the Web Audio API (chimes, drumroll, curtain swish, brass sting, buzzer, reel clicks, applause, jingle, fanfare, "wah-wah"). The announcer uses the device's speech synthesis where available. Everything degrades silently, and the mute setting is stored in `localStorage`.
+* **Audio**: all effects are synthesized at runtime with the Web Audio API (chimes, drumroll, curtain swish, brass sting, buzzer, reel clicks, applause, jingle, fanfare, "wah-wah"). Everything degrades silently, and the mute setting is stored in `localStorage`.
 * **Fonts**: Fraunces (SOFT axis, for a Cooper-style display face) and Outfit, both OFL-licensed and bundled via `@fontsource`.
 * **Accessibility**: respects `prefers-reduced-motion` (drums snap, nothing chases or flashes), has large touch targets, labels each score drum with a single accessible label, and keeps the secret word out of the DOM and accessibility tree whenever it is hidden.

@@ -87,7 +87,7 @@ describe('secret reveal', () => {
     const tap = btn(/TAP HERE/);
     click(tap);
     click(tap); // duplicate tap is harmless
-    // Title card + announcer line on the first round.
+    // Animated title card on the first round.
     expect(screen.getByText("Let's see what's behind curtain number one!")).toBeInTheDocument();
     expect(document.body.textContent).not.toContain(FIRST_WORD);
     advance(REVEAL_TIMING.full.done - 100);
@@ -295,7 +295,7 @@ describe('mechanical drum', () => {
 });
 
 describe('audio', () => {
-  it('works without Web Audio or speech synthesis and remembers mute', () => {
+  it('works without Web Audio and remembers mute', () => {
     render(<BehindCurtainOne handleHistory={false} />);
     const mute = btn(/Sound on/);
     click(mute);
