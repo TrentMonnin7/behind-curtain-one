@@ -1,34 +1,60 @@
 import { useState, type ReactNode } from 'react';
 
-/** The show's host artwork: a transparent cutout that stands on the curtains. */
-export const HOST_IMAGE_URL = `${import.meta.env.BASE_URL}images/host.webp`;
+/** The host's repertoire of poses: transparent cutouts that stand on the curtains. */
+export type HostPose = 'present' | 'gasp' | 'wink' | 'cheer' | 'ponder';
+
+const POSE_ALT: Record<HostPose, string> = {
+  present: 'The host, gesturing to the stage',
+  gasp: 'The host, gasping with a hand up',
+  wink: 'The host, winking and pointing with his thumb',
+  cheer: 'The host, pumping his fist',
+  ponder: 'The host, thinking with a hand on his chin',
+};
+
+export const hostImageUrl = (pose: HostPose) => `${import.meta.env.BASE_URL}images/host-${pose}.webp`;
+
+/** Fetch every pose up front so a change of pose never flashes. */
+export function preloadHostPoses() {
+  for (const pose of Object.keys(POSE_ALT) as HostPose[]) {
+    const img = new Image();
+    img.src = hostImageUrl(pose);
+  }
+}
 
 interface HostSaysProps {
   line: ReactNode;
+  pose?: HostPose;
   /** Change this to pop a fresh speech bubble while the host stays on stage. */
   lineKey?: string;
-  /** A shorter host, leaving room for buttons beneath him. */
-  compact?: boolean;
+  /**
+   * stage: full height, bubble above. compact: shorter, leaving room below.
+   * aside: a small host beside his bubble, for busy screens.
+   */
+  size?: 'stage' | 'compact' | 'aside';
+  className?: string;
 }
 
 /**
- * The host, standing in front of the curtains, with a speech bubble for his line.
+ * The host with a speech bubble for his line.
  * If the artwork is missing, the speech bubble is shown on its own.
  */
-export function HostSays({ line, lineKey, compact = false }: HostSaysProps) {
-  const [imageOk, setImageOk] = useState(true);
+export function HostSays({ line, pose = 'present', lineKey, size = 'stage', className = '' }: HostSaysProps) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const src = hostImageUrl(pose);
+  const imageOk = failed !== src;
   return (
-    <div className={`bco-host ${compact ? 'bco-host--compact' : ''} ${imageOk ? '' : 'bco-host--no-image'}`} role="status">
+    <div className={`bco-host bco-host--${size} ${imageOk ? '' : 'bco-host--no-image'} ${className}`} role="status">
       <div key={lineKey} className="bco-host__bubble">
         {line}
       </div>
       {imageOk && (
         <img
-          className="bco-host__img"
-          src={HOST_IMAGE_URL}
-          alt="The host, holding a microphone"
+          key={pose}
+          className={`bco-host__img bco-host__img--${pose}`}
+          src={src}
+          alt={POSE_ALT[pose]}
           draggable={false}
-          onError={() => setImageOk(false)}
+          onError={() => setFailed(src)}
         />
       )}
     </div>

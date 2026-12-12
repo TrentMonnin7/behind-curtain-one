@@ -165,7 +165,8 @@ export function RevealScreen({ state, act, onMenu }: Props) {
           {/* The host stays on stage from the round call through round one's drum roll. */}
           {(phase === 'revealClosed' || (first && (anim === 'title' || anim === 'drumroll'))) && (
             <HostSays
-              compact={phase === 'revealClosed'}
+              size={phase === 'revealClosed' ? 'compact' : 'stage'}
+              pose={phase === 'revealClosed' ? 'wink' : 'present'}
               lineKey={phase === 'revealClosed' ? 'call' : 'curtain'}
               line={phase === 'revealClosed' ? <CallCluegivers round={roundNumber} /> : ANNOUNCER_REVEAL_LINE}
             />

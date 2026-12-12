@@ -110,7 +110,7 @@ describe('secret reveal', () => {
     // The host calls the round and the clue givers.
     expect(screen.getByText('CLUE GIVERS ONLY!')).toBeInTheDocument();
     expect(screen.getByText('ROUND 1!')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: /host/ })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /host, winking/ })).toBeInTheDocument();
     expect(document.body.textContent).not.toContain(FIRST_WORD);
 
     const tap = btn(/TAP HERE/);

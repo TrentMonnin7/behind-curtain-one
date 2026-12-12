@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Logo, Silhouette, SwapArrows } from '../components/art';
 import { TopBar } from '../components/chrome';
+import { HostSays } from '../components/Host';
 import { Curtains, GameButton, IconButton, Marquee, MenuIcon, Starburst } from '../components/ui';
 import { useSound } from '../hooks/hooks';
 import type { GameActions } from '../hooks/useGame';
@@ -49,11 +50,11 @@ export function ChangeCastScreen({ state, act, onMenu }: { state: GameState; act
               <span className="bco-swap__label">GUESSER</span>
             </div>
           </div>
-          <p className="bco-castcard__text">Both teams, switch it up!</p>
           <p className="bco-castcard__sub">
             Round {next}: <strong>{state.teamNames[startingTeamForRound(next)]}</strong> starts.
           </p>
         </div>
+        <HostSays size="aside" pose="wink" line="Both teams, switch it up!" />
         <GameButton
           variant="gold"
           size="xl"

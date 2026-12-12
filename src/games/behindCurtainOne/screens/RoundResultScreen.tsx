@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TopBar } from '../components/chrome';
+import { HostSays } from '../components/Host';
 import { Scoreboard } from '../components/Scoreboard';
 import { Confetti, Curtains, GameButton, IconButton, Marquee, MenuIcon, Rays, UndoIcon } from '../components/ui';
 import { useReducedMotion, useSound, useTimers } from '../hooks/hooks';
@@ -110,6 +111,7 @@ export function RoundResultScreen({ state, act, onMenu }: Props) {
               for <span className={`bco-teamtag bco-teamtag--t${winningTeam}`}>{state.teamNames[winningTeam]}</span>
             </p>
           </Marquee>
+          <HostSays size="aside" pose="cheer" line="They got it!" />
           {boards}
           {footer}
         </main>
@@ -129,8 +131,17 @@ export function RoundResultScreen({ state, act, onMenu }: Props) {
             <SecretWord word={word} />
           </Marquee>
           <p className="bco-result__nopoints">NO POINTS AWARDED</p>
-          <p className="bco-result__better">BETTER LUCK NEXT ROUND!</p>
         </div>
+        <HostSays
+          size="aside"
+          pose="gasp"
+          line={
+            <>
+              <span className="bco-host__round">OOH!</span>
+              <span>BETTER LUCK NEXT ROUND!</span>
+            </>
+          }
+        />
         {boards}
         {footer}
       </main>

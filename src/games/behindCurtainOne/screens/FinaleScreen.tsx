@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Laurel, Logo, Trophy } from '../components/art';
 import { TopBar } from '../components/chrome';
+import { HostSays } from '../components/Host';
 import { Scoreboard } from '../components/Scoreboard';
 import { Confetti, Curtains, GameButton, Marquee } from '../components/ui';
 import { useReducedMotion, useSound, useTimers } from '../hooks/hooks';
@@ -60,6 +61,12 @@ export function FinaleScreen({ state, act }: { state: GameState; act: GameAction
             <p className="bco-finale__suspense" aria-hidden="true">• • •</p>
           )}
         </div>
+        <HostSays
+          size="aside"
+          pose={revealed ? 'cheer' : 'ponder'}
+          lineKey={revealed ? 'win' : 'wait'}
+          line={revealed ? 'What a show, folks!' : 'Hmm… who will it be?'}
+        />
         <div className="bco-boards bco-boards--finale">
           {([0, 1] as const).map((t) => (
             <Scoreboard

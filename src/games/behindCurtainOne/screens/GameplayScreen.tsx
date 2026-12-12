@@ -142,7 +142,7 @@ export function PeekOverlay({ word, onClose }: { word: string; onClose: () => vo
       {shown && <div className="bco-spot bco-spot--reveal" aria-hidden="true" />}
       {!shown ? (
         <div className="bco-peek__front">
-          <HostSays compact line={<CallCluegivers />} />
+          <HostSays size="compact" pose="wink" line={<CallCluegivers />} />
           <p className="bco-reveal__sub">Guessers, look away.</p>
           <div className="bco-peek__buttons">
             <GameButton ref={firstButton} variant="gold" size="lg" icon={<EyeIcon />} onClick={() => setShown(true)}>

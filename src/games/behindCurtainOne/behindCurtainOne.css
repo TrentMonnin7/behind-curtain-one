@@ -1297,6 +1297,51 @@
   margin-bottom: 0.9rem !important;
 }
 
+/* Aside: a small host on the left, his bubble to the right, for busy screens. */
+.bco-host--aside {
+  flex-direction: row-reverse;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1.1rem;
+  max-width: 24rem;
+  margin: 0 auto;
+}
+
+.bco-host--aside .bco-host__img {
+  height: clamp(7.5rem, 19vh, 10rem);
+  flex-shrink: 0;
+}
+
+.bco-host--aside .bco-host__bubble {
+  margin: 0.5rem 0 0 !important;
+  max-width: 14rem;
+  padding: 0.65rem 0.9rem;
+  font-size: clamp(1rem, 4.6vw, 1.2rem);
+  transform-origin: -10% 30%;
+}
+
+/* Tail pointing left, toward his face. */
+.bco-host--aside .bco-host__bubble::before {
+  left: -1.35rem;
+  top: 0.9rem;
+  bottom: auto;
+  border-width: 0.45rem 1.35rem 0.8rem 0;
+  border-color: transparent var(--bco-chocolate) transparent transparent;
+}
+
+.bco-host--aside .bco-host__bubble::after {
+  left: -0.85rem;
+  top: calc(0.9rem + 4px);
+  bottom: auto;
+  margin-left: 0;
+  border-width: 0.3rem 0.95rem 0.55rem 0;
+  border-color: transparent var(--bco-cream-light) transparent transparent;
+}
+
+.bco-host--aside .bco-host__round {
+  margin-bottom: 0.25rem;
+}
+
 @keyframes bco-host-in {
   from { transform: translateY(40%); opacity: 0; }
   to { transform: none; opacity: 1; }

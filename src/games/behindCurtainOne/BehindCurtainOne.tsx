@@ -3,6 +3,7 @@ import './fonts';
 import './behindCurtainOne.css';
 import { APPLAUSE_CHEER_URL, APPLAUSE_URL, BUZZER_URL, CORRECT_URL, MENU_MUSIC_URL, REVEAL_DRUMROLL_URL } from './audio/music';
 import { SoundEngine } from './audio/soundEngine';
+import { preloadHostPoses } from './components/Host';
 import { Curtains } from './components/ui';
 import { ConfirmDialog } from './components/chrome';
 import { SoundContext } from './hooks/hooks';
@@ -46,6 +47,7 @@ export function BehindCurtainOne({ onExit, initialState, handleHistory = true }:
     const e = new SoundEngine();
     setEngine(e);
     e.preloadMusic(MENU_MUSIC_URL);
+    preloadHostPoses();
     e.registerSample('buzzer', BUZZER_URL, 0.55);
     e.registerSample('correct', CORRECT_URL, 0.8);
     e.registerSample('applauseCheer', APPLAUSE_CHEER_URL, 0.9);
