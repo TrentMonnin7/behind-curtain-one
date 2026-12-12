@@ -382,7 +382,7 @@ describe('audio', () => {
     expect(playSound).not.toHaveBeenCalledWith('applause');
   });
 
-  it('plays the word-intro drum roll: full in round 1, from partway in later rounds', () => {
+  it('plays the word-intro drum roll in round 1 only', () => {
     const playSound = vi.spyOn(SoundEngine.prototype, 'play');
     render(<BehindCurtainOne handleHistory={false} />);
     click(btn('PLAY'));
@@ -402,7 +402,10 @@ describe('audio', () => {
     click(btn('NEXT ROUND'));
     playSound.mockClear();
     click(btn(/TAP HERE/));
-    expect(playSound).toHaveBeenCalledWith('revealDrumroll', { offset: REVEAL_TIMING.short.rollOffsetS });
+    advance(REVEAL_TIMING.short.done + 10);
+    expect(playSound).not.toHaveBeenCalledWith('revealDrumroll', expect.anything());
+    expect(playSound).not.toHaveBeenCalledWith('revealDrumroll');
+    expect(playSound).toHaveBeenCalledWith('swish');
   });
 
   it('does not start music when muted', () => {

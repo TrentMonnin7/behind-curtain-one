@@ -10,18 +10,16 @@ import { REVEAL_DRUM_HIT_S } from '../audio/music';
 export const ANNOUNCER_REVEAL_LINE = "Let's see what's behind curtain number one!";
 
 /**
- * Round one: title card, then the full drum roll; the curtains part on its
- * closing hit (~5.4s total). Later rounds start the roll partway through, so
- * the hit and the opening come ~1.1s after the tap (~1.9s total).
+ * Round one: the host's line, then the full drum roll; the curtains part on
+ * its closing hit (~5.4s total). Later rounds have no drum roll: the curtains
+ * part almost at once (~1.1s total).
  */
-const SHORT_ROLL_OFFSET_S = 1.0;
 export const REVEAL_TIMING = {
   full: { drumroll: 1600, open: 1600 + REVEAL_DRUM_HIT_S * 1000, curtainMs: 1600, done: 1600 + REVEAL_DRUM_HIT_S * 1000 + 1700 },
   short: {
-    rollOffsetS: SHORT_ROLL_OFFSET_S,
-    open: Math.round((REVEAL_DRUM_HIT_S - SHORT_ROLL_OFFSET_S) * 1000),
+    open: 250,
     curtainMs: 800,
-    done: Math.round((REVEAL_DRUM_HIT_S - SHORT_ROLL_OFFSET_S) * 1000) + 800,
+    done: 250 + 800,
   },
   closeMs: 650,
 } as const;
@@ -79,7 +77,6 @@ export function RevealScreen({ state, act, onMenu }: Props) {
   // Reveal timeline. Timers are scoped to this screen and cancelled on exit.
   useEffect(() => {
     if (phase !== 'revealAnimating') return;
-    const s = soundRef.current;
     if (first) {
       const t = REVEAL_TIMING.full;
       setAnim('title');
@@ -95,7 +92,6 @@ export function RevealScreen({ state, act, onMenu }: Props) {
     } else {
       const t = REVEAL_TIMING.short;
       setAnim('drumroll');
-      s?.play('revealDrumroll', { offset: t.rollOffsetS });
       after(t.open, () => {
         setAnim('opening');
         soundRef.current?.play('swish');
