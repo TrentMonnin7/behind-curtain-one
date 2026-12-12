@@ -321,6 +321,30 @@ describe('mechanical drum', () => {
 });
 
 describe('audio', () => {
+  it('starts the theme music on PLAY and stops it when the match starts', () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play');
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause');
+    render(<BehindCurtainOne handleHistory={false} />);
+    click(btn('PLAY'));
+    expect(play).toHaveBeenCalledTimes(1);
+    const el = play.mock.contexts[0] as HTMLMediaElement;
+    expect(el.src).toContain('audio/menu-theme.mp3');
+    // Pretend it is playing so LET'S PLAY fades it out.
+    Object.defineProperty(el, 'paused', { configurable: true, get: () => false });
+    pause.mockClear();
+    click(btn(/LET.S PLAY/));
+    advance(1500);
+    expect(pause).toHaveBeenCalled();
+  });
+
+  it('does not start music when muted', () => {
+    localStorage.setItem('bco:muted', '1');
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play');
+    render(<BehindCurtainOne handleHistory={false} />);
+    click(btn('PLAY'));
+    expect(play).not.toHaveBeenCalled();
+  });
+
   it('works without Web Audio and remembers mute', () => {
     render(<BehindCurtainOne handleHistory={false} />);
     const mute = btn(/Sound on/);

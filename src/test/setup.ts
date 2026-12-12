@@ -24,3 +24,7 @@ if (!window.matchMedia) {
     })),
   });
 }
+
+// jsdom cannot play media; stub playback so music calls are silent no-ops in tests.
+Object.defineProperty(HTMLMediaElement.prototype, 'play', { configurable: true, value: vi.fn(() => Promise.resolve()) });
+Object.defineProperty(HTMLMediaElement.prototype, 'pause', { configurable: true, value: vi.fn() });

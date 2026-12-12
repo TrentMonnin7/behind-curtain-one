@@ -37,10 +37,10 @@ export class SoundEngine {
   private listeners = new Set<(muted: boolean) => void>();
   private disposed = false;
   private musicUrl: string | null = null;
-  private musicBuf: Promise<AudioBuffer | null> | null = null;
-  private musicSrc: AudioBufferSourceNode | null = null;
+  private musicEl: HTMLAudioElement | null = null;
+  private musicNode: MediaElementAudioSourceNode | null = null;
   private musicGain: GainNode | null = null;
-  private musicToken = 0;
+  private musicFadeTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     this.muted = readMuted();
@@ -90,76 +90,99 @@ export class SoundEngine {
     }
   }
 
-  /** Fetch and decode a music track ahead of time (safe to call repeatedly). */
+  /**
+   * Prepare a streamed music track (an <audio> element, so long tracks are
+   * not decoded into memory). Safe to call repeatedly.
+   */
   preloadMusic(url: string) {
-    if (this.musicUrl === url && this.musicBuf) return;
-    const ctx = this.getCtx();
-    if (!ctx || typeof fetch === 'undefined') return;
-    this.musicUrl = url;
-    this.musicBuf = fetch(url)
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`music ${r.status}`))))
-      .then((ab) => ctx.decodeAudioData(ab))
-      .catch(() => null);
+    if (this.disposed || typeof Audio === 'undefined') return;
+    if (this.musicEl && this.musicUrl === url) return;
+    this.stopMusic();
+    try {
+      const el = new Audio();
+      el.preload = 'auto';
+      el.setAttribute('playsinline', '');
+      el.src = url;
+      this.musicEl = el;
+      this.musicUrl = url;
+      this.musicNode = null;
+      this.musicGain = null;
+    } catch {
+      this.musicEl = null;
+    }
   }
 
-  /** Play a music track once from the start. Missing or undecodable files are ignored. */
+  /** Route the music through Web Audio so it can fade smoothly (iOS ignores element volume). */
+  private routeMusic() {
+    const ctx = this.getCtx();
+    if (!ctx || !this.musicEl || this.musicNode) return;
+    try {
+      this.musicNode = ctx.createMediaElementSource(this.musicEl);
+      this.musicGain = ctx.createGain();
+      this.musicNode.connect(this.musicGain).connect(ctx.destination);
+    } catch {
+      this.musicNode = null;
+      this.musicGain = null;
+    }
+  }
+
+  isMusicPlaying() {
+    return !!this.musicEl && !this.musicEl.paused && !this.musicEl.ended;
+  }
+
+  /**
+   * Play the track from the start; if it is already playing it simply carries on.
+   * Must be called from a tap so mobile browsers allow playback.
+   */
   playMusic(url: string, volume = 0.85) {
     if (this.muted || this.disposed) return;
-    const ctx = this.getCtx();
-    if (!ctx) return;
     this.preloadMusic(url);
-    this.stopMusic();
-    const token = ++this.musicToken;
-    this.musicBuf?.then((buf) => {
-      if (!buf || token !== this.musicToken || this.muted || !this.ctx || !this.master) return;
-      try {
-        const src = ctx.createBufferSource();
-        src.buffer = buf;
-        const g = ctx.createGain();
-        g.gain.value = volume;
-        src.connect(g).connect(this.master);
-        src.start();
-        src.onended = () => {
-          if (this.musicSrc === src) {
-            this.musicSrc = null;
-            this.musicGain = null;
-          }
-        };
-        this.musicSrc = src;
-        this.musicGain = g;
-      } catch {
-        /* ignore */
+    const el = this.musicEl;
+    if (!el || this.isMusicPlaying()) return;
+    clearTimeout(this.musicFadeTimer);
+    this.routeMusic();
+    try {
+      if (this.musicGain && this.ctx) {
+        const t = this.ctx.currentTime;
+        this.musicGain.gain.cancelScheduledValues(t);
+        this.musicGain.gain.setValueAtTime(volume, t);
+      } else {
+        el.volume = volume;
       }
-    });
+      el.currentTime = 0;
+      const p = el.play();
+      if (p && typeof p.catch === 'function') p.catch(() => undefined);
+    } catch {
+      /* playback unavailable */
+    }
   }
 
-  /** Fade the current music out over `seconds`, then stop it. */
+  /** Fade the music out over `seconds`, then pause it. */
   fadeOutMusic(seconds = 0.8) {
-    this.musicToken++;
-    const { ctx, musicSrc: src, musicGain: g } = this;
-    this.musicSrc = null;
-    this.musicGain = null;
-    if (!ctx || !src || !g) return;
+    const el = this.musicEl;
+    if (!el || el.paused) return;
+    clearTimeout(this.musicFadeTimer);
     try {
-      const t = ctx.currentTime;
-      g.gain.cancelScheduledValues(t);
-      g.gain.setValueAtTime(g.gain.value, t);
-      g.gain.linearRampToValueAtTime(0, t + seconds);
-      src.stop(t + seconds + 0.05);
+      if (this.musicGain && this.ctx) {
+        const g = this.musicGain.gain;
+        const t = this.ctx.currentTime;
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(g.value, t);
+        g.linearRampToValueAtTime(0, t + seconds);
+      }
     } catch {
       /* ignore */
     }
+    this.musicFadeTimer = setTimeout(() => el.pause(), seconds * 1000 + 50);
   }
 
   stopMusic() {
-    this.musicToken++;
+    clearTimeout(this.musicFadeTimer);
     try {
-      this.musicSrc?.stop();
+      this.musicEl?.pause();
     } catch {
       /* ignore */
     }
-    this.musicSrc = null;
-    this.musicGain = null;
   }
 
   /** Stop every scheduled sound, including music. */
@@ -185,6 +208,10 @@ export class SoundEngine {
     this.stopAll();
     if (typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', this.onVisibility);
+    }
+    if (this.musicEl) {
+      this.musicEl.removeAttribute('src');
+      this.musicEl = null;
     }
     this.ctx?.close().catch(() => undefined);
     this.ctx = null;
