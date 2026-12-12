@@ -179,10 +179,10 @@ describe('gameplay', () => {
     click(btn('Incorrect guess'));
     advance(500);
     click(btn(/Correct: award 8 points to Velvet/));
-    expect(screen.getByText('THAT’S THE WORD!')).toBeInTheDocument();
     expect(screen.getByText(FIRST_WORD)).toBeInTheDocument();
     expect(screen.getByText('+8')).toBeInTheDocument();
-    expect(screen.getByText('Velvet', { selector: '.bco-teamtag' })).toBeInTheDocument();
+    expect(screen.getByText('They got it!')).toBeInTheDocument();
+    expect(screen.queryByText('THAT’S THE WORD!')).toBeNull();
     // Score is already committed (label shows the final score immediately).
     expect(screen.getByRole('img', { name: 'Velvet score: 8 points' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Brass score: 0 points' })).toBeInTheDocument();

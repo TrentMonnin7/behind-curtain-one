@@ -99,16 +99,12 @@ export function RoundResultScreen({ state, act, onMenu }: Props) {
         {topbar}
         <main className="bco-scroll bco-result__main">
           <Marquee variant="velvet" className="bco-result__frame" spacing={22}>
-            <h2 className="bco-result__headline">THAT’S THE WORD!</h2>
             <div className="bco-result__word">
               <SecretWord word={word} />
             </div>
             <p className="bco-result__points">
               <span className="bco-result__plus">+{awardedPoints}</span>
               <span className="bco-result__pts">{awardedPoints === 1 ? 'POINT' : 'POINTS'}</span>
-            </p>
-            <p className="bco-result__team">
-              for <span className={`bco-teamtag bco-teamtag--t${winningTeam}`}>{state.teamNames[winningTeam]}</span>
             </p>
           </Marquee>
           <HostSays size="aside" pose="cheer" line="They got it!" />

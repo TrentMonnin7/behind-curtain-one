@@ -1828,31 +1828,8 @@
   text-shadow: 0 3px 0 rgba(0, 0, 0, 0.5);
 }
 
-.bco-result__team {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--bco-cream);
-}
 
-.bco-teamtag {
-  display: inline-block;
-  max-width: 100%;
-  margin-top: 0.2rem;
-  padding: 0.2rem 0.8rem;
-  border-radius: 999px;
-  border: 3px solid var(--bco-chocolate);
-  background: var(--bco-teal);
-  color: var(--bco-cream-light);
-  font-family: var(--bco-display);
-  font-weight: 900;
-  font-size: 1.25rem;
-  overflow-wrap: anywhere;
-  box-shadow: 0 0 0 3px var(--bco-mustard);
-}
 
-.bco-teamtag--t1 {
-  background: var(--bco-orange);
-}
 
 .bco-boards--result {
   max-width: 24rem;
