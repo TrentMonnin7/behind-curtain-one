@@ -1,9 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './shell/App';
+import './global.css';
+import { BehindCurtainOne } from './games/behindCurtainOne/BehindCurtainOne';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <BehindCurtainOne />
   </StrictMode>,
 );

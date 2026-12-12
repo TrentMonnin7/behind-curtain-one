@@ -1,6 +1,6 @@
-# Party Games — Behind Curtain One
+# Behind Curtain One
 
-A mobile-first, shared-phone party game app. The first game is **Behind Curtain One**, a 1970s television game show where two teams take turns giving one-word clues for the same secret word.
+A mobile-first, shared-phone party game: a 1970s television game show where two teams take turns giving one-word clues for the same secret word. The app opens straight into the game.
 
 ## Run it
 
@@ -19,9 +19,7 @@ The build is a static site (`dist/`) that can be hosted anywhere. It needs no ne
 
 ```
 src/
-  main.tsx                         entry point
-  shell/                           app shell: game picker, registry, hash routing
-    registry.ts                    add new games here (each game is lazy-loaded)
+  main.tsx                         entry point (renders the game directly)
   games/behindCurtainOne/
     BehindCurtainOne.tsx           game root: screen switching, Back handling, quit dialog
     state/gameState.ts             single authoritative reducer (phases, scoring, undo)
