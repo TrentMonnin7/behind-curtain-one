@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import './fonts';
 import './behindCurtainOne.css';
-import { BUZZER_URL, CORRECT_URL, MENU_MUSIC_URL } from './audio/music';
+import { BUZZER_URL, CHEER_URL, CORRECT_URL, MENU_MUSIC_URL } from './audio/music';
 import { SoundEngine } from './audio/soundEngine';
 import { Curtains } from './components/ui';
 import { ConfirmDialog } from './components/chrome';
@@ -48,6 +48,7 @@ export function BehindCurtainOne({ onExit, initialState, handleHistory = true }:
     e.preloadMusic(MENU_MUSIC_URL);
     e.registerSample('buzzer', BUZZER_URL, 0.55);
     e.registerSample('correct', CORRECT_URL, 0.8);
+    e.registerSample('cheer', CHEER_URL, 0.9);
     return () => e.dispose();
   }, []);
 
@@ -61,12 +62,16 @@ export function BehindCurtainOne({ onExit, initialState, handleHistory = true }:
     return () => clearTimeout(id);
   }, [replayCurtain]);
 
-  /** Leave the menu: start the theme (inside the tap, so mobile allows audio), then transition. */
+  /**
+   * Leave the menu: start the theme (inside the tap, so mobile allows audio),
+   * cheer if heading to Meet the Contestants, then transition.
+   */
   const leaveMenu = useCallback(
-    (go: () => void) => {
+    (go: () => void, cheer = false) => {
       if (menuLeaving) return;
       engine?.unlock();
       engine?.playMusic(MENU_MUSIC_URL);
+      if (cheer) engine?.play('cheer');
       setMenuLeaving(true);
       go();
     },
@@ -146,7 +151,7 @@ export function BehindCurtainOne({ onExit, initialState, handleHistory = true }:
     case 'menu':
       screen = (
         <MenuScreen
-          onPlay={() => leaveMenu(act.openSetup)}
+          onPlay={() => leaveMenu(act.openSetup, true)}
           onRules={() => leaveMenu(act.openRules)}
           onExit={onExit}
         />

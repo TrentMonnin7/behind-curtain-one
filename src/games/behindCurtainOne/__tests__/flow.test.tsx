@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BehindCurtainOne } from '../BehindCurtainOne';
+import { SoundEngine } from '../audio/soundEngine';
 import { ScoreDrum } from '../components/ScoreDrum';
 import { createInitialState, type GameState } from '../state/gameState';
 import { WORD_BANK } from '../state/words';
@@ -335,6 +336,17 @@ describe('audio', () => {
     click(btn(/LET.S PLAY/));
     advance(1500);
     expect(pause).toHaveBeenCalled();
+  });
+
+  it('cheers when PLAY is chosen, but not RULES', () => {
+    const playSound = vi.spyOn(SoundEngine.prototype, 'play');
+    const first = render(<BehindCurtainOne handleHistory={false} />);
+    click(btn('RULES'));
+    expect(playSound).not.toHaveBeenCalledWith('cheer');
+    first.unmount();
+    render(<BehindCurtainOne handleHistory={false} />);
+    click(btn('PLAY'));
+    expect(playSound).toHaveBeenCalledWith('cheer');
   });
 
   it('does not start music when muted', () => {

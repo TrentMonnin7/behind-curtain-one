@@ -1,7 +1,7 @@
 /**
- * Locally synthesized game-show sound effects (Web Audio API). Every effect is original and generated at runtime,
- * so there are no external or licensed assets. All methods fail silently when
- * audio is unavailable; the game is fully playable without sound.
+ * Game-show sound effects (Web Audio API): synthesized at runtime, with optional
+ * recorded clips (public/audio) replacing individual effects. All methods fail
+ * silently when audio is unavailable; the game is fully playable without sound.
  */
 export type SoundName =
   | 'drumroll'
@@ -11,6 +11,7 @@ export type SoundName =
   | 'buzzer'
   | 'click'
   | 'applause'
+  | 'cheer'
   | 'jingle'
   | 'fanfare'
   | 'lose'
@@ -36,7 +37,7 @@ export class SoundEngine {
   /** Recorded clips that replace a synthesized effect once decoded. */
   private sampleSpecs = new Map<SoundName, { url: string; gain: number }>();
   private samples = new Map<SoundName, { buf: AudioBuffer; gain: number }>();
-  private samplesRequested = false;
+  private sampleLoads = new Map<SoundName, Promise<void>>();
   private musicUrl: string | null = null;
   private musicEl: HTMLAudioElement | null = null;
   private musicNode: MediaElementAudioSourceNode | null = null;
@@ -76,36 +77,51 @@ export class SoundEngine {
   unlock() {
     const ctx = this.getCtx();
     if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => undefined);
-    this.loadSamples();
+    // Retry any clip that could not be decoded before a context existed.
+    this.sampleSpecs.forEach((_spec, name) => this.loadSample(name));
   }
 
   /**
-   * Use a recorded clip for `name` instead of the synthesized version. Clips are
-   * fetched on the first tap; until then (or if loading fails) the synth plays.
+   * Use a recorded clip for `name` instead of the synthesized version. The clip is
+   * fetched and decoded straight away (an offline context needs no user tap), so
+   * it is ready by the first time it is needed. If loading fails, the synth plays.
    */
   registerSample(name: SoundName, url: string, gain = 1) {
     this.sampleSpecs.set(name, { url, gain });
-    if (this.samplesRequested) {
-      this.samplesRequested = false;
-      this.loadSamples();
+    this.loadSample(name);
+  }
+
+  /** A context that can decode audio before any user gesture. */
+  private decodeCtx(): BaseAudioContext | null {
+    if (this.ctx) return this.ctx;
+    try {
+      const OAC: typeof OfflineAudioContext | undefined =
+        typeof window !== 'undefined'
+          ? window.OfflineAudioContext ??
+            (window as unknown as { webkitOfflineAudioContext?: typeof OfflineAudioContext }).webkitOfflineAudioContext
+          : undefined;
+      return OAC ? new OAC(2, 1, 48000) : null;
+    } catch {
+      return null;
     }
   }
 
-  private loadSamples() {
-    if (this.samplesRequested || this.disposed || typeof fetch === 'undefined') return;
-    const ctx = this.getCtx();
-    if (!ctx) return;
-    this.samplesRequested = true;
-    this.sampleSpecs.forEach(({ url, gain }, name) => {
-      if (this.samples.has(name)) return;
-      fetch(url)
-        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`sample ${r.status}`))))
-        .then((ab) => ctx.decodeAudioData(ab))
-        .then((buf) => {
-          this.samples.set(name, { buf, gain });
-        })
-        .catch(() => undefined);
-    });
+  private loadSample(name: SoundName) {
+    const spec = this.sampleSpecs.get(name);
+    if (!spec || this.disposed || this.samples.has(name) || this.sampleLoads.has(name)) return;
+    if (typeof fetch === 'undefined') return;
+    const dctx = this.decodeCtx();
+    if (!dctx) return;
+    const load = fetch(spec.url)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`sample ${r.status}`))))
+      .then((ab) => new Promise<AudioBuffer>((resolve, reject) => dctx.decodeAudioData(ab, resolve, reject)))
+      .then((buf) => {
+        this.samples.set(name, { buf, gain: spec.gain });
+      })
+      .catch(() => {
+        this.sampleLoads.delete(name);
+      });
+    this.sampleLoads.set(name, load);
   }
 
   play(name: SoundName) {
@@ -113,19 +129,43 @@ export class SoundEngine {
     const ctx = this.getCtx();
     if (!ctx || !this.master) return;
     if (ctx.state === 'suspended') ctx.resume().catch(() => undefined);
+    if (this.samples.has(name)) {
+      this.playSample(name);
+      return;
+    }
+    const pending = this.sampleLoads.get(name);
+    if (pending) {
+      // Clip still decoding: play it as soon as it is ready, unless that is too late.
+      const asked = Date.now();
+      pending.then(() => {
+        if (this.muted || this.disposed || Date.now() - asked > 1500) return;
+        if (this.samples.has(name)) this.playSample(name);
+        else this.playSynth(name);
+      });
+      return;
+    }
+    this.playSynth(name);
+  }
+
+  private playSample(name: SoundName) {
+    const sample = this.samples.get(name);
+    if (!this.ctx || !this.master || !sample) return;
     try {
-      const sample = this.samples.get(name);
-      if (sample) {
-        const src = ctx.createBufferSource();
-        src.buffer = sample.buf;
-        const g = ctx.createGain();
-        g.gain.value = sample.gain;
-        src.connect(g).connect(this.master);
-        src.start();
-        return;
-      }
-      const t = ctx.currentTime + 0.02;
-      SOUNDS[name](this, ctx, this.master, t);
+      const src = this.ctx.createBufferSource();
+      src.buffer = sample.buf;
+      const g = this.ctx.createGain();
+      g.gain.value = sample.gain;
+      src.connect(g).connect(this.master);
+      src.start();
+    } catch {
+      /* ignore */
+    }
+  }
+
+  private playSynth(name: SoundName) {
+    if (!this.ctx || !this.master) return;
+    try {
+      SOUNDS[name](this, this.ctx, this.master, this.ctx.currentTime + 0.02);
     } catch {
       /* ignore synthesis failures */
     }
@@ -459,6 +499,8 @@ const SOUNDS: Record<SoundName, Synth> = {
     src.connect(f).connect(g).connect(d);
     src.start(t);
   },
+  // Fallback for the recorded applause + cheer clip.
+  cheer: (e, ctx, d, t) => SOUNDS.applause(e, ctx, d, t),
   jingle: (_e, ctx, d, t) => {
     const mel = [C5, E5, G5, C6, G5, C6];
     mel.forEach((f, i) => tone(ctx, d, f, t + i * 0.13, i === mel.length - 1 ? 0.5 : 0.14, { type: 'square', gain: 0.05, lowpass: 3000 }));
